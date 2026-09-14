@@ -10,27 +10,32 @@ puppeteer.use(StealthPlugin());
 
 // ================== CONFIG ==================
 const BASE_USER_DATA_DIR =
-  "C:\\Users\\HP\\AppData\\Local\\Google\\Chrome\\User Data\\Automation";
+  "C:\\Users\\venka\\AppData\\Local\\Google\\Chrome\\User Data\\Automation";
 
 const ACCOUNT_NAMES = [
-  "adore",
-  "hibye",
-  // "bae",
+  "hoshi",
+  "aku",
+  "maria",
+  "pagal",
+  "yuki",
+  "nayra",
+  "xoya",
+  "zeni",
+  "maira",
   "lila",
-  "orange",
+  "ara",
+  "water1",
+  "water2",
+  "water3",
+  "fire1",
+  "fire2",
+  "fire3",
+  "adore",
+  // "orange",
   "bluemoon",
-  "kiran",
+  "karna",
+  "hibye",
   "inyvix",
-  // "anchinka",
-  // "ivy",
-  // "meera",
-  // "meera",
-  "nyra",
-  "arra",
-  "Nina",
-  "jenni",
-  "myra",
-  // "lila",
 ];
 
 const HEADLESS = false;
@@ -1366,26 +1371,88 @@ async function processProfile(
         );
         return { name: profileName, success: false, reason: "No retweet icon" }; // Match twit.js early return
       } else {
-        await sleepWithJitter(1200, accountIndex); // Match twit.js exactly
-
-        const quoteMenuItems = await page.$$(`div[role="menuitem"]`);
-        if (quoteMenuItems.length >= 2) {
-          await quoteMenuItems[1].click();
-          console.log(`✍️ ${profileName} selected "Quote" option.`);
-        } else {
-          const quoteLink = await page.$('a[href="/compose/post"]');
-          if (quoteLink) {
-            await quoteLink.click();
-            console.log(`🪶 ${profileName} clicked Quote via <a> link.`);
-          } else {
-            console.log(`⚠️ Quote menu not found for ${profileName}.`);
-            return {
-              name: profileName,
-              success: false,
-              reason: "No quote menu",
-            }; // Match twit.js early return
+        // ✅ FIX: wait for the retweet menu to actually open, then click the
+        // real Quote item — an <a href="/compose/post" role="menuitem"> with
+        // text "Quote". Never click by position and never fall back to the
+        // sidebar Post link (a[href="/compose/post"] without role="menuitem").
+        let quoteClicked = false;
+        for (let attempt = 1; attempt <= 3 && !quoteClicked; attempt++) {
+          try {
+            await page.waitForSelector('[role="menu"] [role="menuitem"]', {
+              timeout: 5000,
+            });
+          } catch (e) {
+            // Menu didn't open — re-click the retweet icon and retry
+            console.log(
+              `⏳ Retweet menu not open, re-clicking icon (attempt ${attempt}/3)...`,
+            );
+            await clickIfVisible(page, [
+              'div[data-testid="retweet"]',
+              'button[data-testid="retweet"]',
+              'div[data-testid="unretweet"]',
+              'button[data-testid="unretweet"]',
+            ]);
+            await sleep(1000);
+            continue;
           }
+
+          quoteClicked = await page.evaluate(() => {
+            const items = document.querySelectorAll(
+              '[role="menu"] [role="menuitem"]',
+            );
+            for (const el of items) {
+              const isQuoteLink =
+                el.tagName === "A" &&
+                (el.getAttribute("href") || "").startsWith("/compose/post");
+              const txt = (el.innerText || "").trim().toLowerCase();
+              if (isQuoteLink || txt === "quote") {
+                el.click();
+                return true;
+              }
+            }
+            return false;
+          });
+
+          if (!quoteClicked) await sleep(1000);
         }
+
+        if (!quoteClicked) {
+          console.log(`⚠️ Quote menu item not found for ${profileName}.`);
+          await page.keyboard.press("Escape").catch(() => {});
+          return {
+            name: profileName,
+            success: false,
+            reason: "No quote menu",
+          }; // Match twit.js early return
+        }
+
+        // ✅ FIX: wait until the quote compose dialog actually opens — the
+        // URL must become /compose/post — BEFORE typing anything. Otherwise
+        // the tweet page's "Post your reply" textbox matches the same
+        // selectors and the quote would be typed/posted as a reply comment.
+        let dialogOpen = false;
+        try {
+          await page.waitForFunction(
+            () => window.location.pathname.startsWith("/compose/post"),
+            { timeout: 15000 },
+          );
+          dialogOpen = true;
+        } catch (e) {
+          dialogOpen = false;
+        }
+
+        if (!dialogOpen) {
+          console.log(
+            `⚠️ ${profileName}: quote dialog did not open (URL never became /compose/post) — skipping quote instead of typing into the reply box.`,
+          );
+          await page.keyboard.press("Escape").catch(() => {});
+          return {
+            name: profileName,
+            success: false,
+            reason: "Quote dialog did not open",
+          };
+        }
+        console.log(`✅ ${profileName}: quote compose dialog is open.`);
 
         await page
           .waitForSelector('div[role="textbox"]', { timeout: 10000 })
@@ -1400,11 +1467,35 @@ async function processProfile(
         console.log(`💬 ${profileName} typed quote: "${randomQuote}"`);
         await sleepWithJitter(1000, accountIndex); // Match twit.js exactly
 
-        const posted = await clickIfVisibleGlobal(page, [
-          'div[data-testid="tweetButtonInline"]',
-          'div[data-testid="tweetButton"]',
-          'button[data-testid="tweetButton"]',
-        ]);
+        // ✅ FIX: click the compose Post button (data-testid="tweetButton")
+        // only after the quote has been written; retry while it's disabled
+        let posted = false;
+        for (let attempt = 1; attempt <= 3 && !posted; attempt++) {
+          try {
+            await page.waitForSelector('button[data-testid="tweetButton"]', {
+              timeout: 5000,
+            });
+            posted = await page.evaluate(() => {
+              const btn = document.querySelector(
+                'button[data-testid="tweetButton"]',
+              );
+              if (!btn) return false;
+              if (
+                btn.disabled ||
+                btn.getAttribute("aria-disabled") === "true" ||
+                (btn.getAttribute("class") || "").includes("r-disabled")
+              ) {
+                return false;
+              }
+              btn.click();
+              return true;
+            });
+          } catch (e) {
+            posted = false;
+          }
+          if (!posted) await sleep(1000);
+        }
+
         if (posted) {
           console.log(`✅ ${profileName} posted Quote successfully!`);
           actionResults.quote = "success";

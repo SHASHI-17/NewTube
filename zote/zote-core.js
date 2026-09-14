@@ -14,7 +14,7 @@ const TWEET_URL =
 
 const BASE_USER_DATA_DIR =
   process.env.BASE_USER_DATA_DIR ||
-  "C:\\Users\\HP\\AppData\\Local\\Google\\Chrome\\User Data\\Automation";
+  "C:\\Users\\venka\\AppData\\Local\\Google\\Chrome\\User Data\\Automation";
 
 const ACCOUNT_NAMES = [
   // "adore",
@@ -1330,13 +1330,16 @@ async function manualLogin(profileDir, profileName) {
     // Sequential execution for register mode (requires manual interaction)
     console.log("\n📝 REGISTER MODE: Processing accounts sequentially...\n");
     for (const name of ACCOUNT_NAMES) {
-      const dir = getProfileDir(name);
-      const logged = await checkAlreadyLoggedIn(dir);
-      if (logged) {
-        console.log(`✅ ${name} already logged in — skipping registration.`);
-        results.push({ name, success: true, mode: "register" });
+      // 🎯 Check if folder already exists BEFORE creating it
+      const dir = path.join(BASE_USER_DATA_DIR, `Account_${name}`);
+
+      if (fs.existsSync(dir)) {
+        console.log(`✅ ${name} folder already exists — skipping registration.`);
+        results.push({ name, success: true, mode: "register", skipped: true });
         continue;
       }
+
+      // Folder doesn't exist - proceed with registration
       const r = await manualLogin(dir, name);
       results.push({ ...r, mode: "register" });
     }

@@ -17,19 +17,20 @@ const STOP_AT_TWEET_URL =
 
 const BASE_USER_DATA_DIR =
   process.env.BASE_USER_DATA_DIR ||
-  "C:\\Users\\HP\\AppData\\Local\\Google\\Chrome\\User Data\\Automation";
+  "C:\\Users\\venka\\AppData\\Local\\Google\\Chrome\\User Data\\Automation";
 
 // Multiple accounts configuration
 const ACCOUNT_NAMES = [
   "adore",
   "orange",
-  // "bluemoon",
-"kiran",
+  "bluemoon",
+  "kiran",
   "hibye",
   "inyvix",
-  "bae",
-  "anchinka",
-  "meera",
+  // "bae",
+  "nyra",
+  "arra",
+  // "meera",
   // "ivy",
   // "ixyi",
   // "water1",
@@ -650,17 +651,28 @@ async function processProfile(
             try {
               const likeButton = await tweet.$('[data-testid="like"]');
               if (likeButton) {
+                // Scroll element into view and wait for stability
+                await page.evaluate((el) => {
+                  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, likeButton);
+                await sleepWithJitter(300, accountIndex);
+
+                // Check if already liked
                 const isLiked = await page.evaluate((el) => {
                   const ariaLabel = el.getAttribute("aria-label");
                   return (
                     ariaLabel?.includes("Unlike") ||
                     ariaLabel?.includes("Liked") ||
-                    el.querySelector('svg[g="red"]') !== null
+                    el.querySelector('svg[g="red"]') !== null ||
+                    el.querySelector('[data-testid="unlike"]') !== null
                   );
                 }, likeButton);
 
                 if (!isLiked) {
-                  await likeButton.click();
+                  // Use evaluate for more reliable click
+                  await page.evaluate((el) => {
+                    (el as HTMLElement).click();
+                  }, likeButton);
                   await sleepWithJitter(800, accountIndex);
                   console.log(`❤️ Liked tweet`);
                 } else {
@@ -1174,13 +1186,16 @@ async function runScript(globalUsernames) {
     // Sequential execution for register mode (requires manual interaction)
     console.log("\n📝 REGISTER MODE: Processing accounts sequentially...\n");
     for (const name of ACCOUNT_NAMES) {
-      const dir = getProfileDir(name);
-      const logged = await checkAlreadyLoggedIn(dir);
-      if (logged) {
-        console.log(`✅ ${name} already logged in — skipping registration.`);
-        results.push({ name, success: true, mode: "register" });
+      // 🎯 Check if folder already exists BEFORE creating it
+      const dir = path.join(BASE_USER_DATA_DIR, `Account_${name}`);
+
+      if (fs.existsSync(dir)) {
+        console.log(`✅ ${name} folder already exists — skipping registration.`);
+        results.push({ name, success: true, mode: "register", skipped: true });
         continue;
       }
+
+      // Folder doesn't exist - proceed with registration
       const r = await manualLogin(dir, name);
       results.push({ ...r, mode: "register" });
     }
@@ -1299,14 +1314,18 @@ async function runScript(globalUsernames) {
   while (iteration < maxIterations) {
     iteration++;
     const isRepeatMode = shouldRepeat && maxIterations > 1;
-    console.log(`\n🚀 ITERATION ${iteration}/${maxIterations}${isRepeatMode ? " (REPEAT MODE)" : ""}`);
+    console.log(
+      `\n🚀 ITERATION ${iteration}/${maxIterations}${isRepeatMode ? " (REPEAT MODE)" : ""}`,
+    );
     console.log("=============================================\n");
 
     const results = await runScript(globalUsernames);
 
     // Check if we've completed all iterations
     if (iteration >= maxIterations) {
-      console.log(`✅ Script completed. Ran ${iteration} time${iteration > 1 ? 's' : ''}.`);
+      console.log(
+        `✅ Script completed. Ran ${iteration} time${iteration > 1 ? "s" : ""}.`,
+      );
       break;
     }
 
