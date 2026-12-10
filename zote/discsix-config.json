@@ -1,0 +1,50 @@
+{
+  "stopUrl": "https://x.com/bossy_afff/status/2081054620940468462?a=1q2fRxKiS8I43iOkxIw&s=19",
+  "repeat": 1,
+  "autoFix": true,
+  "mainAccount": "ysllexy",
+  "accounts": [
+    "hoshi",
+    "aku",
+    "maria",
+    "pagal",
+    "yuki",
+    "nayra",
+    "xoya",
+    "zeni",
+    "maira",
+    "lila",
+    "ara",
+    "water1",
+    "water2",
+    "water3",
+    "fire1",
+    "fire2",
+    "fire3",
+    "adore",
+    "bluemoon",
+    "karna",
+    "hibye",
+    "inyvix",
+    "heat1",
+    "heat2",
+    "heat3"
+  ],
+  "selectedAccounts": [
+    "hoshi",
+    "aku",
+    "maria",
+    "pagal",
+    "yuki",
+    "nayra",
+    "xoya",
+    "zeni"
+  ],
+  "concurrency": 4,
+  "actions": {
+    "like": true,
+    "bookmark": false,
+    "retweet": false,
+    "comment": false
+  }
+}

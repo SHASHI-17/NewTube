@@ -19,84 +19,6 @@ puppeteer.use(StealthPlugin());
 // - actions: array of actions to perform
 // The profile URL will be automatically extracted from the end_url
 // Tasks will be processed 2 at a time
-// const TASKS = [
-//   //   // {
-//   //   //   name: "HIT-1", // Your name for this task
-//   //   //   account: "anchinka", // Which automation account to use (Account_hibye folder)
-//   //   //   end_url: "https://x.com/hit_tl1/status/2072491206156677403",
-//   //   //   actions: ["like"],
-//   //   // },
-//   //   // // // // Add more tasks as needed
-
-//   //   // {
-//   //   //   name: "hit RT",
-//   //   //   account: "meera",
-//   //   //   end_url: "https://x.com/Bunty277/status/2072491941560824156",
-//   //   //   actions: ["repost"],
-//   //   // },
-//   //   // {
-//   //   //   name: "WE RT",
-//   //   //   account: "anchinka",
-//   //   //   end_url: "https://x.com/yaduvnair/status/2072534359366938874",
-//   //   //   actions: ["repost"],
-//   //   // },
-//   //   // {
-//   //   //   name: "we like", // Your name for this task
-//   //   //   account: "meera", // Which automation account to use (Account_hibye folder)
-//   //   //   end_url: "https://x.com/Wetogethertlid/status/2072534477092569216?s=20",
-//   //   //   actions: ["like"],
-//   //   // },
-//   //   // Add more tasks as needed
-
-//   //   // {
-//   //   //   name: "rajbhoghun",
-//   //   //   account: "ivy",
-//   //   //   end_url: "https://x.com/rajbhoghun/status/2071948087107445067",
-//   //   //   actions: ["like"],
-//   //   // },
-//   //   {
-//   //     name: "Loveable",
-//   //     account: "meera",
-//   //     end_url: "https://x.com/loveebirdsss/status/2072973122085786092",
-//   //     actions: ["like"],
-//   //   },
-//   //   // {
-//   //   //   name: "Rinku725",
-//   //   //   account: "meera",
-//   //   //   end_url: "https://x.com/Rinku725/status/2071940663302578329?s=20",
-//   //   //   actions: ["repost"],
-//   //   // },
-//   //   // {
-//   //   //   name: "Rinku725",
-//   //   //   account: "ivy",
-//   //   //   end_url: "https://x.com/poolh28t/status/2071948670107340824",
-//   //   //   actions: ["repost"],
-//   //   // },
-//   // {
-//   //   name: "loveebirdsss",
-//   //   account: "bluemoon",
-//   //   end_url: "https://x.com/loveebirdsss/status/2077248958225658243?s=20",
-//   //   actions: ["like"],
-//   // },
-//   // {
-//   //   name: "Monu191947",
-//   //   account: "meera",
-//   //   end_url: "https://x.com/Monu191947/status/2077233084848623988?s=20",
-//   //   actions: ["like"],
-//   // },
-//   {
-//     name: "rapid likes",
-//     account: "meera",
-//     end_url: "https://x.com/JohnSmithxmfzk/status/2077235305795498325?s=20",
-//     actions: ["like"],
-//   },
-//   {
-//     name: "rcb",
-//     account: "hibye",
-//     end_url: "https://x.com/RcbShakshi/status/2077235420799041544?s=20",
-//     actions: ["like"],
-//   },
-// ];
 
 const TASKS = [
   // {
@@ -107,22 +29,76 @@ const TASKS = [
   // },
   // // // // // Add more tasks as needed
 
+  // {
+  //   name: "hit 1",
+  //   account: "ysllexy",
+  //   end_url: "https://x.com/hit_tl1/status/2123744277624963494",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "hit 1",
+  //   account: "ysllexy",
+  //   end_url: "https://x.com/hit_tl1/status/2122307152375374001",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "we like",
+  //   account: "meera",
+  //   end_url: "https://x.com/mukulbadhwana/status/2122308381679788144",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "we like",
+  //   account: "ysllexy",
+  //   end_url: "https://x.com/mukulbadhwana/status/2122308381679788144",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "echo like",
+  //   account: "black",
+  //   end_url: "https://x.com/SorooshMoradi3/status/2123790960622797036?s=19",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "echo like",
+  //   account: "ysllexy",
+  //   end_url: "https://x.com/thomaspvsul/status/2120031179462336695",
+  //   actions: ["like"],
+  // },
+  // // {
+  // //   name: "hit 2",
+  // //   account: "black",
+  // //   end_url: "https://x.com/zomergurl/status/2122226696829161511",
+  // //   actions: ["like"],
+  // // },
   {
-    name: "hit 1",
-    account: "meera",
-    end_url: "https://x.com/hit_tl1/status/2099415722409558023?s=46",
+    name: "tiger",
+    account: "ysllexy",
+    end_url: "https://x.com/ahmedsa3dy/status/2123409423846477854?s=19",
     actions: ["like"],
   },
-  // // {
-  // //   name: "we rt",
-  // //   account: "meera",
-  // //   end_url: "https://x.com/yaduvnair/status/2073764971121606719?s=20",
-  // //   actions: ["repost"],
-  // // },
+  {
+    name: "echo rt", // Your name for this task
+    account: "black", // Which automation account to use (Account_hibye folder)
+    end_url: "https://x.com/Loveamame/status/2123786460579115497",
+    actions: ["repost"],
+  },
   // {
-  //   name: "we like", // Your name for this task
-  //   account: "adore", // Which automation account to use (Account_hibye folder)
-  //   end_url: "https://x.com/Wetogethertlid/status/2078781065280229485?s=20",
+  //   name: "premium", // Your name for this task
+  //   account: "black", // Which automation account to use (Account_hibye folder)
+  //   end_url: "https://x.com/muskan_1r/status/2122318108623093812",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "premium", // Your name for this task
+  //   account: "ysllexy", // Which automation account to use (Account_hibye folder)
+  //   end_url: "https://x.com/muskan_1r/status/2122318108623093812",
+  //   actions: ["like"],
+  // },
+  // {
+  //   name: "marvel rt",
+  //   account: "black",
+  //   end_url: "https://x.com/mourya_5000/status/2122318144798920878",
   //   actions: ["like"],
   // },
 ];
@@ -174,7 +150,7 @@ const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
 // ================== TELEGRAM BOT CONFIG ==================
 const BOT_TOKEN = "8948612339:AAGaauKopSBaM8EgWkXZ5nzHvZlnR9RWhl0";
-const TELEGRAM_CHAT_IDS = ["1991164194", "1956483216", "8749929962"];
+const TELEGRAM_CHAT_IDS = ["1991164194", "8165330408"];
 const DO_DOUBLE_PROCESSING = true; // Process each task twice for quality control
 
 // Telegram Bot Functions

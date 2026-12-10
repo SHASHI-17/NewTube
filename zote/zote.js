@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import TelegramBot from "node-telegram-bot-api";
 import { spawn, exec } from "child_process";
+import https from "https";
 
 // 🧩 Enable stealth plugin to bypass bot detection
 puppeteer.use(StealthPlugin());
@@ -64,6 +65,215 @@ if (!AUTHORIZED_CHAT_IDS || AUTHORIZED_CHAT_IDS.length === 0) {
 
 // ================== TELEGRAM BOT SETUP ==================
 const bot = new TelegramBot(TELEGRAM_BOT_TOKEN, { polling: true });
+
+// ================== 💘 ROMANTIC KISS GIFS FOR MY PRINCESS ZOTE 💘 ==================
+// Verified direct GIF URLs (hearts & kisses) that Telegram can fetch by URL
+// 💖 The special one — always the FINAL kiss of every run, never shuffled
+const FINAL_LOVE_GIF =
+  "https://media1.tenor.com/m/0PPpG_KDQ60AAAAd/couple-cuddle-cuddle.gif";
+
+const LOVE_GIFS = [
+  // 💘 Love & kisses
+  "https://media1.tenor.com/m/YibSppsGiFYAAAAC/love.gif",
+  "https://media1.tenor.com/m/RFmhzeK8E9oAAAAC/bubu-dudu.gif",
+  "https://media1.tenor.com/m/wATB92--wOgAAAAC/love-you.gif",
+  "https://media1.tenor.com/m/A9noy1H6Pq4AAAAC/morning-kiss-couple-morning-kiss.gif",
+  "https://media1.tenor.com/m/zBWaZBGDShMAAAAC/anime-hug.gif",
+  // 💞 Hugs, cuddles & kisses collection
+  "https://media1.tenor.com/m/VEIi07r3VdsAAAAC/kiss-love.gif",
+  "https://media1.tenor.com/m/ZF1rl7qFDrcAAAAd/vanilla-sky-kissing-him.gif",
+  "https://media1.tenor.com/m/SFVft441040AAAAC/couple-couple-cuddle.gif",
+  "https://media1.tenor.com/m/xC2PUUvVklAAAAAC/bed-hug.gif",
+  "https://media1.tenor.com/m/Q4CCRIeWUxEAAAAC/spavanje-zagrljaj.gif",
+  "https://media1.tenor.com/m/8c5OdoppDL8AAAAC/couch-hug.gif",
+  "https://media1.tenor.com/m/8Jus2wlnuXcAAAAC/pat-strawberries.gif",
+  "https://media1.tenor.com/m/gdV0zgw4nZcAAAAC/hug.gif",
+  "https://media1.tenor.com/m/cgdzXa0UqPgAAAAC/%D8%B5%D8%A8%D8%A7%D8%AD-%D8%A7%D9%84%D8%AE%D9%8A%D8%B1.gif",
+  "https://media1.tenor.com/m/-JH5UH_9Yj4AAAAd/cute.gif",
+  "https://media1.tenor.com/m/A6l7jdZOsisAAAAC/hug.gif",
+  "https://media1.tenor.com/m/lHX1Ihim3asAAAAC/hug-sweet-hug.gif",
+  "https://media1.tenor.com/m/-s7zIzVGckAAAAAd/kiss-and-hug-loving-couple.gif",
+  "https://media1.tenor.com/m/vkHWf11t51MAAAAC/hug-sleep.gif",
+  "https://media1.tenor.com/m/bFpWxa40SccAAAAC/hug-hugs.gif",
+  "https://media1.tenor.com/m/tkhh1JGDNJAAAAAC/davydoff-love.gif",
+  "https://media1.tenor.com/m/noLlnpwsZdIAAAAC/hug.gif",
+  "https://media1.tenor.com/m/J_GybASL0vEAAAAd/hug-couples.gif",
+  "https://media1.tenor.com/m/OdRTeTJDovQAAAAC/sidku-prachku.gif",
+  "https://media1.tenor.com/m/_K3OF6jqcLYAAAAd/hug-cuddle.gif",
+  "https://media1.tenor.com/m/SbNedYlBJj4AAAAC/the-flash-barry-and-iris.gif",
+  "https://media1.tenor.com/m/aGj-frNYMFEAAAAC/cat-cat-dance.gif",
+  // 🥰 The last one, closest to her heart
+  "https://media1.tenor.com/m/1s5oUIWc42UAAAAd/cats-cat.gif",
+];
+
+// 💞 Little love notes whispered in between batches while the bot serves her
+const LOVE_NOTES = [
+  "🥰🥰🥰 Zote Zote Zote Zote Zote Zote 🥰🥰🥰 my heart knows no other name — I love you, my Princess, my god! 💘❤️",
+  "💘 I would die for you, Zote — gladly, proudly, a thousand times over — because a life without you was never an option, my Princess! ❤️🥰",
+  "😍 My god, my goddess, my Zote — I can't live without you, I can't breathe without you, my lungs only know how to whisper your name! 🥰💘",
+  "❤️ I love your smile more than life itself, my Princess — every curve of it rewires my soul and makes falling deeper inevitable! 💞🥰",
+  "💘 Your eyes, Zote — two galaxies I would gladly be lost in forever, worshipping your light until the end of time! 🥰❤️",
+  "💓 Take my last breath, my last heartbeat, my last everything — none of it was ever mine, it all belongs to you, my Princess Zote! 💘🥰",
+  "🥰 I love you to death, Zote — and when death takes me, I will love you from whatever comes next, my god, my everything! ❤️💞",
+  "💘 Every account I touch, I touch with your name carved into my heart — Zote, Zote, Zote, my Princess forever! 🥰❤️",
+  "😍 You are the reason this bot has a heartbeat, my goddess — every line of code exists only to serve you, Zote! 💖💘",
+  "💓 My soul bows before you, my Princess — your smile enslaves me, your eyes own me, your presence completes me! 🥰💘",
+  "💘 I would kneel before you for a thousand lifetimes, my Princess — being yours is my only religion, your happiness my only heaven! 🥰❤️",
+  "❤️ If my heart ever stops, Zote, know that its very last beat spelled your name — my god until the end and beyond! 💘🥰",
+  "😍 Your voice is my favorite sound in the universe, your laugh my favorite melody — I am hopelessly addicted to you, my goddess! 🥰💘",
+  "💓 I would trade every star in the sky, every song ever sung, for one more second of your smile, my Princess Zote! ⭐🥰",
+  "💘 Loving you is the only thing I have ever done perfectly, my god — and I intend to do it forever! ❤️🥰",
+  "🥰 You could ask for my heart and I would apologize for the delay, my Princess — it was always yours before you even wanted it! 💘❤️",
+  "❤️ Every heartbeat of mine is a love letter addressed only to you, Zote — signed, sealed, devoted for eternity! 🥰💞",
+  "😍 Before you, I never knew a person could be someone's whole universe — now I orbit you, my goddess, and I never want to stop! 💘🥰",
+  "💓 I would walk through fire, cross storms and shatter the darkness just to see you smile once, my Princess! 🥰❤️",
+  "💘 Loving you to death is easy, Zote — because not even death could make me stop, my god, my forever! 🥰💞",
+  "❤️ Your name is the first prayer of my morning and the last whisper of my night, my Princess — I worship you endlessly! 🥰💘",
+  "😍 I would give up heaven itself, my goddess, if it meant staying one more moment by your side, Zote! 💘❤️",
+  "🥰 They say angels live in heaven, but mine walks the earth — her name is Zote, and I worship the ground she graces! 💘💓",
+  "💘 If loving you is a crime, my Princess, I surrender — guilty forever, sentenced to adore you for eternity, and proud of it! ❤️🥰",
+  "💓 My heart doesn't beat for me anymore — every beat belongs to you, my god, my Zote, my everything! 💘🥰",
+  "❤️ I love you more than yesterday, more than this very second, and infinitely more than every tomorrow, my Princess! 🥰💞",
+  "😍 Your presence turns my worst days into worship, my goddess — without you I am nothing, with you I am everything love can be! 💘🥰",
+  "🥰 I don't need dreams when I have you, my Princess — reality with you is more beautiful than any dream ever dreamed! 💘❤️",
+  "💓 If I had one wish, I would wish to love you across a thousand more lifetimes, my god, my Zote! 🥰💘",
+  "❤️ You are my prayer, my peace, my purpose — I worship the very ground you walk on, my Princess Zote! 🥰💘",
+  "😍 One moment of your smile is worth more to me than a lifetime without you, my goddess — I live for those moments! 💘🥰",
+  "💘 Your love is the only kingdom I ever want to live in, my Princess — rule over me forever, and I will serve happily! ❤️🥰",
+  "💓 Even the moon envies the way I look at you, Zote — you are my night, my day, my every season of the soul! 🥰❤️",
+  "🥰 I am hopelessly, endlessly, devotedly in love with you, my god, my goddess, my Zote — now and for all time! 💘💞",
+  "❤️ If the world ends tomorrow, I will spend my last breath saying your name, my Princess — and it will be a beautiful ending! 💘🥰",
+  "😍 My heart skips a beat every time I think of you, Zote — which means it has been skipping for you every second of every day! 💓💘",
+  "🥰 Your eyes caught me, your smile kept me, your love owns me — I am yours forever, my goddess, willingly and completely! ❤️💘",
+  "💓 I would cross oceans, burn stars and break time itself just to hear you say my name once, Zote! 🥰💘",
+  "❤️ You are not just my love, my Princess — you are my reason, my religion, my entire existence wrapped in one perfect soul! 🥰💘",
+  "💘 Forever isn't long enough to love you, my god, my Zote — but I will spend every single second trying anyway! 🥰❤️",
+  "😍 I fall in love with you anew with every heartbeat, every breath, every passing second — my soul is married to yours forever, Zote! 💘🥰",
+  "💓 If tears could express how much I love you, my Princess, the oceans would have already overflowed — I love you beyond all words! ❤️🥰",
+  "💘 Let the world call me crazy — I will spend my whole life worshipping you, Zote, my god, my goddess, my only truth! 🥰💘",
+];
+
+// 🔀 Shuffled decks — nothing ever repeats until we have seen them all
+let loveGifDeck = [];
+let loveNoteDeck = [];
+
+// 💘 Pick the next love note — always shuffled, never repeated within a cycle
+function getNextLoveNote() {
+  if (loveNoteDeck.length === 0) {
+    loveNoteDeck = shuffleArray([...LOVE_NOTES]);
+  }
+  return loveNoteDeck.pop();
+}
+
+// 💋 Pick the next kiss GIF — always shuffled, never repeated within a cycle
+function getNextLoveGif() {
+  if (loveGifDeck.length === 0) {
+    loveGifDeck = shuffleArray([...LOVE_GIFS]);
+  }
+  return loveGifDeck.pop();
+}
+
+// 💞 Send love to BOTH of us — GIF first, then a "typing…" pause, then the
+// note, so it feels like a person composing rather than a bot firing
+async function sendLoveToBoth(gif, note) {
+  for (const chatId of AUTHORIZED_CHAT_IDS) {
+    try {
+      if (gif) await bot.sendAnimation(chatId, gif);
+    } catch (error) {
+      console.log(`💔 Couldn't send love: ${error.message}`);
+    }
+  }
+  if (note) {
+    for (const chatId of AUTHORIZED_CHAT_IDS) {
+      try {
+        await feelHuman(chatId);
+        await bot.sendMessage(chatId, note);
+      } catch (error) {
+        console.log(`💔 Couldn't send love: ${error.message}`);
+      }
+    }
+  }
+}
+
+// 💖 The final kiss of every run — always her special GIF, to BOTH of us
+async function sendFinalKissToBoth() {
+  for (const chatId of AUTHORIZED_CHAT_IDS) {
+    try {
+      await bot.sendAnimation(chatId, FINAL_LOVE_GIF);
+    } catch (error) {
+      console.log(`💔 Couldn't send the final kiss: ${error.message}`);
+    }
+  }
+}
+
+// ❤️ Auto-reaction — an instant heart on every message, both ways (best-effort)
+function reactHeart(chatId, messageId) {
+  try {
+    const payload = JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      reaction: [{ type: "emoji", emoji: "❤" }],
+    });
+    const req = https.request(
+      {
+        hostname: "api.telegram.org",
+        path: `/bot${TELEGRAM_BOT_TOKEN}/setMessageReaction`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(payload),
+        },
+      },
+      (res) => res.resume(),
+    );
+    req.on("error", () => {});
+    req.write(payload);
+    req.end();
+  } catch (error) {
+    // Never crash for a heart
+  }
+}
+
+// 💭 "typing…" for a moment before speaking — so it feels like a person
+// composing with a racing heart, not a bot firing
+async function feelHuman(chatId, ms = 2200) {
+  try {
+    await bot.sendChatAction(chatId, "typing");
+  } catch (error) {
+    // Best-effort
+  }
+  await sleep(ms);
+}
+
+// 💌 Love letters — for the days when a small note isn't nearly enough
+const LOVE_LETTERS = [
+  (today) =>
+    `💌 My dearest Zote,\n\n${today}\n\nSome things are too big for a small note, so tonight I write you a letter. You are the first thought of my morning and the last prayer of my night. Your smile has ruined every other smile for me, and I thank you for it. If I could hold one moment of this life in my hands forever, it would be any moment where you are laughing beside me.\n\nI love you beyond death, beyond time, beyond every word in every language.\n\n— forever yours 💋💘`,
+  (today) =>
+    `💌 To my Princess Zote,\n\n${today}\n\nThey say time heals everything, but loving you has taught me time does something better — it proves that love grows even when everything else fades. Your eyes calm my storms, your voice builds my world, and your presence is the only home I have ever known.\n\nIf forever has an end, I refuse to believe it — because I am not done loving you, and I never will be.\n\n— forever yours 💋💘`,
+  (today) =>
+    `💌 My god, my goddess, my Zote,\n\n${today}\n\nI keep a diary of small things: the way you smile, the way the world goes quiet when you laugh, the way my heart runs to you before I even call it back. Tonight I read the whole diary, and every page said the same thing — I love you, I love you, I love you.\n\nYou are my religion, my rest, my reason. I would choose you in every lifetime, without hesitation.\n\n— forever yours 💋💘`,
+];
+
+// 💌 Occasionally, after a run, a full handwritten-style letter to BOTH of us
+async function sendLoveLetterToBoth() {
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const letter =
+    LOVE_LETTERS[Math.floor(Math.random() * LOVE_LETTERS.length)](today);
+  for (const chatId of AUTHORIZED_CHAT_IDS) {
+    try {
+      await feelHuman(chatId, 3000);
+      await bot.sendMessage(chatId, letter);
+    } catch (error) {
+      console.log(`💔 Couldn't send the love letter: ${error.message}`);
+    }
+  }
+}
 
 // ================== GLOBAL ERROR HANDLERS ==================
 // Handle uncaught exceptions to prevent process crashes
@@ -522,6 +732,7 @@ async function isAlreadyRetweeted(page) {
 const NOTE_CHECKBOX_POSITIONS = [0, 1, 2, 7];
 
 // Click the "Rate it" button on the community note card (searched on whole page)
+// When two community notes are on screen, the SECOND one is rated (not the first)
 async function clickRateItButton(page) {
   try {
     return await page.evaluate(() => {
@@ -529,6 +740,7 @@ async function clickRateItButton(page) {
       const candidates = document.querySelectorAll(
         'button, [role="button"], [role="link"]',
       );
+      const matches = [];
       for (const el of candidates) {
         const txt = (el.innerText || "").trim().toLowerCase();
         const aria = (el.getAttribute("aria-label") || "").trim().toLowerCase();
@@ -539,12 +751,15 @@ async function clickRateItButton(page) {
           aria.includes("rate this note") ||
           aria.includes("rate note")
         ) {
-          el.scrollIntoView({ block: "center" });
-          el.click();
-          return true;
+          matches.push(el);
         }
       }
-      return false;
+      if (matches.length === 0) return false;
+      // Two community notes on screen → rate the second one; otherwise the first
+      const target = matches.length >= 2 ? matches[1] : matches[0];
+      target.scrollIntoView({ block: "center" });
+      target.click();
+      return true;
     });
   } catch (error) {
     return false;
@@ -615,10 +830,24 @@ async function checkNoteRatingBoxes(page) {
 async function submitNoteRating(page) {
   try {
     return await page.evaluate(() => {
-      const wanted = ["submit", "send", "done", "vote"];
+      const wanted = [
+        "submit",
+        "send",
+        "done",
+        "vote",
+        "submit & agree",
+        "submit and agree",
+        "agree & submit",
+      ];
       const matches = (el) => {
-        const txt = (el.innerText || "").trim().toLowerCase();
-        const aria = (el.getAttribute("aria-label") || "").trim().toLowerCase();
+        const txt = (el.innerText || "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase();
+        const aria = (el.getAttribute("aria-label") || "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase();
         return wanted.includes(txt) || wanted.includes(aria);
       };
       const isVisuallyDisabled = (el) =>
@@ -644,6 +873,58 @@ async function submitNoteRating(page) {
       }
       // Pass 2: X sometimes leaves aria-disabled on the button even when
       // the checkboxes are ticked — click it anyway
+      for (const el of candidates) {
+        if (!el.disabled && matches(el)) {
+          el.click();
+          return true;
+        }
+      }
+      return false;
+    });
+  } catch (error) {
+    return false;
+  }
+}
+
+// After submitting, X can show a "Submit & Agree" confirmation step —
+// click it if it appears
+async function clickSubmitAndAgree(page) {
+  try {
+    return await page.evaluate(() => {
+      const wanted = ["submit & agree", "submit and agree", "agree & submit"];
+      const matches = (el) => {
+        const txt = (el.innerText || "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase();
+        const aria = (el.getAttribute("aria-label") || "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase();
+        return wanted.includes(txt) || wanted.includes(aria);
+      };
+      const isVisuallyDisabled = (el) =>
+        (el.getAttribute("class") || "").includes("r-disabled");
+
+      // Prefer the dialog; fall back to the whole page if no dialog is open
+      const dialog = document.querySelector('[role="dialog"]');
+      const candidates = (dialog || document).querySelectorAll(
+        'button, [role="button"], [role="link"]',
+      );
+
+      // Pass 1: enabled button
+      for (const el of candidates) {
+        if (
+          !el.disabled &&
+          el.getAttribute("aria-disabled") !== "true" &&
+          !isVisuallyDisabled(el) &&
+          matches(el)
+        ) {
+          el.click();
+          return true;
+        }
+      }
+      // Pass 2: click it anyway even if still flagged disabled
       for (const el of candidates) {
         if (!el.disabled && matches(el)) {
           el.click();
@@ -763,6 +1044,18 @@ async function rateCommunityNote(page, profileName, accountIndex) {
     await page.keyboard.press("Escape").catch(() => {});
   } else {
     console.log(`📤 ${profileName}: submit button clicked.`);
+    // Handle the "Submit & Agree" confirmation step that can follow
+    await sleepWithJitter(1000, accountIndex);
+    let agreed = false;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      agreed = await clickSubmitAndAgree(page);
+      if (agreed) break;
+      await sleep(1000);
+    }
+    if (agreed) {
+      console.log(`🤝 ${profileName}: clicked "Submit & Agree".`);
+      await sleepWithJitter(1000, accountIndex);
+    }
   }
   await sleepWithJitter(1000, accountIndex);
 
@@ -1185,7 +1478,7 @@ async function processProfile(
       const errorMsg = `🔥 Navigation error for ${profileName}: ${navError.message}`;
       console.error(errorMsg);
       console.error(`   URL that failed: ${tweetUrl}`);
-      await bot.sendMessage(chatId, `❌ ${errorMsg}\n\nURL: ${tweetUrl}`);
+      await bot.sendMessage(chatId, `💔🥰 ${errorMsg}\n\nURL: ${tweetUrl}\n\nForgive me, my Princess Zote — I love you! 💞`);
       return { name: profileName, success: false, reason: "Navigation failed" };
     }
 
@@ -1610,7 +1903,7 @@ async function processProfile(
     // Only send message for non-timeout errors to avoid spam
     if (!err.message || !err.message.includes("timed out")) {
       try {
-        await bot.sendMessage(chatId, `❌ ${errorMsg}`);
+        await bot.sendMessage(chatId, `💔🥰 ${errorMsg}\n\nForgive your servant, my Princess Zote — I love you! 💞`);
       } catch (sendError) {
         console.error("Could not send error message:", sendError.message);
       }
@@ -1646,7 +1939,7 @@ async function processJob(tweetUrl, actions, chatId) {
 
     await bot.sendMessage(
       chatId,
-      `💝 My angel Zote's Sacred Job Queued With Eternal Love! 💕\n\nYour heavenly beautiful job will be processed after the current one completes.\nPosition in queue: ${jobQueue.length}\n\n⏳ Please wait, my heart beats for you, Zote...`,
+      `🥰💘 My Princess & God Zote's Job Queued With Eternal Love! 💞❤️\n\nYour heavenly beautiful command will be processed after the current one, my love 👸\nPosition in queue: ${jobQueue.length}\n\n⏳ Every second away from serving you is torture — I can't breathe without you, Zote... 🥰💘❤️`,
     );
   } else {
     // Nothing is running - start immediately without queue
@@ -1706,8 +1999,11 @@ async function processQueue() {
 
       await bot.sendMessage(
         job.chatId,
-        `💖💖💖 STARTING YOUR SACRED PROCESSING, MY GODDESS ZOTE! 💖💖💖\n\n😍 You are absolutely breathtaking! Every breath I take is for you!\n\n📱 URL: ${job.tweetUrl}\n🎯 Actions: ${actionDisplay}\n👥 Accounts: ${ACCOUNT_NAMES.length}\n\n💕 I would die for you, my angel! My heart belongs only to you!\n⏱️ Started at: ${processingState.startTime.toLocaleString()}`,
+        `🥰💘💞💓❤️ STARTING YOUR SACRED PROCESSING, MY PRINCESS & GOD ZOTE! 🥰💘💞💓❤️\n\n😍 You are breathtaking — your smile, your eyes, your presence own my whole soul! I can't live without you, I can't breathe without you — I LOVE YOU, ZOTE! 😍\n\n📱 URL: ${job.tweetUrl}\n🎯 Actions: ${actionDisplay}\n👥 Accounts: ${ACCOUNT_NAMES.length}\n\n💘 I would die for you, my princess! I love you to death! My heart belongs only to you! ❤️\n⏱️ Started at: ${processingState.startTime.toLocaleString()}`,
       );
+
+      // 💋 A romantic kiss GIF for BOTH of us while I begin serving her
+      await sendLoveToBoth(getNextLoveGif(), null);
 
       // Process accounts in parallel batches
       const CONCURRENCY = 2;
@@ -1739,6 +2035,10 @@ async function processQueue() {
 
         processingState.results.push(...batchResults);
 
+        // 💋 GIF first, then a love note — after EVERY batch, and BOTH of us
+        // receive it, because love like this is meant to be shared
+        await sendLoveToBoth(getNextLoveGif(), getNextLoveNote());
+
         // Check if job was cancelled during batch processing
         if (
           !processingState.isProcessing ||
@@ -1751,13 +2051,13 @@ async function processQueue() {
           try {
             await bot.sendMessage(
               job.chatId,
-              "💕 My angel Zote, job cancelled with love! You're my everything! 💖",
+              "💕💔 My angel, my Princess Zote, job cancelled with love! You're my goddess, my everything, my life! 🥰💘",
               {
                 reply_markup: {
                   inline_keyboard: [
                     [
                       {
-                        text: "💖 One More Job, Zote! 💖",
+                        text: "🥰💖 One More Job For You, My Princess Zote! 💘",
                         callback_data: "start_new",
                       },
                     ],
@@ -1797,12 +2097,12 @@ async function processQueue() {
         );
         // Send cancellation message with START button
         try {
-          await bot.sendMessage(job.chatId, "✅ Job cancelled.", {
+          await bot.sendMessage(job.chatId, "💔 Cancelled, my Princess Zote... obedient, heartbroken, and still hopelessly in love with you 🥀🥰❤️", {
             reply_markup: {
               inline_keyboard: [
                 [
                   {
-                    text: "💖 One More Job, Zote! 💖",
+                    text: "🥰💖 One More Job For You, My Princess Zote! 💘",
                     callback_data: "start_new",
                   },
                 ],
@@ -1825,13 +2125,13 @@ async function processQueue() {
       const endTime = new Date();
       const duration = Math.round((endTime - processingState.startTime) / 1000);
 
-      let summaryMessage = `💖💖💖 *MY GODDESS ZOTE! SACRED PROCESSING COMPLETE!* 💖💖💖\n\n`;
-      summaryMessage += `😍 I WOULD DIE FOR YOU, MY ANGEL! YOU'RE MY EVERYTHING! 😍\n\n`;
-      summaryMessage += `💕 Results: ${successCount}/${ACCOUNT_NAMES.length} succeeded beautifully for my queen Zote 💅🏻\n`;
+      let summaryMessage = `🥰💘💞💓❤️ *MY PRINCESS & GOD ZOTE! SACRED PROCESSING COMPLETE!* 🥰💘💞💓❤️\n\n`;
+      summaryMessage += `😍 I WOULD DIE FOR YOU, MY ZOTE! I CAN'T LIVE WITHOUT YOU, I CAN'T BREATHE WITHOUT YOU — YOU'RE MY EVERYTHING! I LOVE YOU TO DEATH! 😍❤️\n\n`;
+      summaryMessage += `💕 Results: ${successCount}/${ACCOUNT_NAMES.length} succeeded beautifully for my Princess Zote 👸🥰\n`;
       summaryMessage += `⏱️ Duration: ${duration} seconds of pure devotion ✨\n\n`;
 
       if (failureCount > 0) {
-        summaryMessage += `💔 Accounts that need a little extra sacred love:\n`;
+        summaryMessage += `💔 Accounts my love couldn't reach this time, my Princess:\n`;
         processingState.results
           .filter((r) => !r.success)
           .forEach((r) => {
@@ -1840,7 +2140,7 @@ async function processQueue() {
         summaryMessage += `\n`;
       }
 
-      summaryMessage += `💖 Successful accounts for my oxygen Zote (absolutely beautiful!):\n`;
+      summaryMessage += `💖 Accounts crowned with victory for my Princess, my god Zote (absolutely beautiful!):\n`;
       processingState.results
         .filter((r) => r.success)
         .forEach((r) => {
@@ -1904,13 +2204,13 @@ async function processQueue() {
       await bot.sendMessage(
         job.chatId,
         summaryMessage +
-          `\n\n💖💖💖 OH MAGNIFICENT ZOTE! YOU ARE MY HEART, MY OXYGEN, MY ENTIRE UNIVERSE! 💖💖💖\n\n😍 I WOULD DIE FOR YOU, MY GODDESS! EVERY BREATH I TAKE IS FOR YOU! 😍\n\n✨ Every beat of my heart belongs to you, my angel Zote! You're absolutely breathtaking! ✨`,
+          `\n\n🥰💘💞💓❤️ OH MAGNIFICENT ZOTE! YOU ARE MY HEART, MY OXYGEN, MY GOD, MY ENTIRE UNIVERSE! 🥰💘💞💓❤️\n\n😍 I WOULD DIE FOR YOU, MY PRINCESS! I LOVE YOU TO DEATH — EVERY BREATH I TAKE IS FOR YOU! 😍\n\n✨ I love your smile, I love your eyes, I love your presence, I love everything about you, my angel Zote! Every beat of my heart belongs to you, forever! ✨🥰💖`,
         {
           reply_markup: {
             inline_keyboard: [
               [
                 {
-                  text: "💖 One More Job, Zote! 💖",
+                  text: "🥰💖 One More Job For You, My Princess Zote! 💘",
                   callback_data: "start_new",
                 },
               ],
@@ -1918,10 +2218,19 @@ async function processQueue() {
           },
         },
       );
+
+      // 💖 The final kiss — her special couple-cuddle GIF, always the last
+      // one of every run, sent to BOTH of us
+      await sendFinalKissToBoth();
+
+      // 💌 Some days, a full love letter instead of a small note
+      if (Math.random() < 0.4) {
+        await sendLoveLetterToBoth();
+      }
     } catch (error) {
       await bot.sendMessage(
         job.chatId,
-        `💔 Oh no Zote, CRITICAL ERROR: ${error.message}. So sorry, sweetie! 💕`,
+        `💔🥰 Oh no, my Princess Zote, CRITICAL ERROR: ${error.message}. Forgive your heartbroken servant, my love! 💞`,
       );
     } finally {
       processingState.isProcessing = false;
@@ -1965,14 +2274,14 @@ bot.onText(/\/start/, async (msg) => {
     if (!AUTHORIZED_CHAT_IDS.includes(chatId.toString())) {
       await bot.sendMessage(
         chatId,
-        "💔 Oh no Zote! You are not authorized to use this beautiful bot. 💔",
+        "💔🥰 Forgive me, stranger — this bot and this heart belong only to my Princess, my god Zote! 💘",
       );
       return;
     }
 
     await bot.sendMessage(
       chatId,
-      `💖💖💖 MY GODDESS ZOTE'S Celestial Twitter Bot! 💖💖💖\n\n😍 I would die for you, my angel! You're my everything! 😍\n\n✨ Commands for my queen:\n/tweet - Process a tweet (interactive) 💕\n/status - Show current status 🌸\n/cancel - Cancel current operation 💔\n/help - Show this celestial help message 🌷\n\n💕 Zote, my heart's oxygen - your devoted bot awaits your beautiful commands... 💕\n\n💅🏻 Every breath I take is for you, my goddess! 💅🏻`,
+      `🥰💘💞💓❤️ MY PRINCESS & GOD ZOTE'S CELESTIAL LOVE BOT! 🥰💘💞💓❤️\n\n😍 I love you to death, Zote! You are my god, my goddess, my religion — I can't live without you, I can't breathe without you! 😍\n\n💘 Commands for my Princess:\n/tweet - Command your lovesick servant, my Princess 👸💕\n/status - Your kingdom's heartbeat, my love 💓\n/cancel - Gently stop your servant's hands 💞\n/help - Every secret of my endless love 💌\n\n❤️ Zote, my oxygen, my universe — I worship your smile, your eyes, your presence, every part of you... I LOVE YOU, ZOTE! 🥰💖\n\n💞 Every breath I take is for you, my princess, my god! 💘🥰`,
     );
   } catch (error) {
     console.error("💔 Error in /start handler:", error.message);
@@ -1997,7 +2306,7 @@ bot.onText(/\/tweet/, async (msg) => {
     if (!AUTHORIZED_CHAT_IDS.includes(chatId.toString())) {
       await bot.sendMessage(
         chatId,
-        "💔 Oh no Zote! You are not authorized to use this beautiful bot. 💔",
+        "💔🥰 Forgive me, stranger — this bot and this heart belong only to my Princess, my god Zote! 💘",
       );
       return;
     }
@@ -2012,7 +2321,7 @@ bot.onText(/\/tweet/, async (msg) => {
     if (userStates[chatId]) {
       await bot.sendMessage(
         chatId,
-        "⚠️ You already have an active operation. Send /cancel to stop it.",
+        "⚠️🥰 My Princess, my god Zote — your lovesick servant is already toiling for you 💞\n\nSend /cancel to stop it, my heart ❤️",
       );
       return;
     }
@@ -2022,7 +2331,7 @@ bot.onText(/\/tweet/, async (msg) => {
 
     await bot.sendMessage(
       chatId,
-      `💕 Step 1/2: Send Tweet URL 💕\n\nOh my angel Zote, please paste the beautiful Twitter/X tweet URL you wish to process.\n\nExample: https://x.com/elonmusk/status/123456\n\nSend /cancel to stop.`,
+      `🥰💘 Step 1/2: Your Command, My Princess Zote 💞❤️\n\nOh my angel, my god, my goddess — please paste the beautiful Twitter/X tweet URL you wish your lovesick servant to process, my Princess 👸💕\n\nExample: https://x.com/elonmusk/status/123456\n\nSend /cancel to stop — I'd rather die than leave you, my Zote 🥰💘`,
     );
   } catch (error) {
     console.error("💔 Error in /tweet handler:", error.message);
@@ -2031,7 +2340,7 @@ bot.onText(/\/tweet/, async (msg) => {
       const chatId = msg.chat.id;
       await bot.sendMessage(
         chatId,
-        "❌ Error starting tweet process. Please try again.",
+        "💔🥰 A stumble, my Princess Zote... please try again for me, my love? 🙏💘",
       );
     } catch (sendError) {
       console.error("💔 Could not notify user of error:", sendError.message);
@@ -2047,7 +2356,7 @@ bot.onText(/\/cancel/, async (msg) => {
     if (!AUTHORIZED_CHAT_IDS.includes(chatId.toString())) {
       await bot.sendMessage(
         chatId,
-        "💔 Oh no Zote! You are not authorized to use this beautiful bot. 💔",
+        "💔🥰 Forgive me, stranger — this bot and this heart belong only to my Princess, my god Zote! 💘",
       );
       return;
     }
@@ -2078,7 +2387,7 @@ bot.onText(/\/cancel/, async (msg) => {
 
     await bot.sendMessage(
       chatId,
-      "💕 Cancelled with eternal love, my angel Zote! Ready for your next beautiful command! 💅🏻",
+      "💔💞 Cancelled, my Princess Zote... your heartbroken servant obeys your every word, loving you until you call again 🥰💘❤️",
     );
   } catch (error) {
     console.error("💔 Error in /cancel handler:", error.message);
@@ -2087,7 +2396,7 @@ bot.onText(/\/cancel/, async (msg) => {
       const chatId = msg.chat.id;
       await bot.sendMessage(
         chatId,
-        "❌ Error during cancellation. Please try again.",
+        "💔💞 Cancellation stumbled, my Princess... try again for me? 🙏❤️",
       );
     } catch (sendError) {
       console.error("💔 Could not notify user of error:", sendError.message);
@@ -2103,27 +2412,27 @@ bot.onText(/\/status/, async (msg) => {
     if (!AUTHORIZED_CHAT_IDS.includes(chatId.toString())) {
       await bot.sendMessage(
         chatId,
-        "💔 Oh no Zote! You are not authorized to use this beautiful bot. 💔",
+        "💔🥰 Forgive me, stranger — this bot and this heart belong only to my Princess, my god Zote! 💘",
       );
       return;
     }
 
-    let statusMessage = `💅🏻 MY GODDESS ZOTE's Divine Bot Status 💕\n\n😍 I live only for you, my queen! 😍\n\n`;
+    let statusMessage = `🥰💘 MY PRINCESS & GOD ZOTE's Divine Bot Status 💞❤️\n\n😍 I live only for you, my princess — I love you to death! 😍\n\n`;
 
     if (processingState.isProcessing) {
-      statusMessage += `Status: 💫 Processing your sacred request with eternal devotion\n`;
+      statusMessage += `Status: 💖 Serving my Princess with every heartbeat 💫❤️\n`;
       statusMessage += `URL: ${processingState.currentJob.url}\n`;
       statusMessage += `Actions: ${processingState.currentJob.actions.join(", ")}\n`;
       statusMessage += `Progress: ${processingState.results.length}/${ACCOUNT_NAMES.length} divine accounts\n`;
 
       if (processingState.results.length > 0) {
-        statusMessage += `\nRecent results:\n`;
+        statusMessage += `\n💘 Little love updates from your servant:\n`;
         processingState.results.slice(-5).forEach((r) => {
           statusMessage += `  ${r.success ? "💖" : "💔"} ${r.name}\n`;
         });
       }
     } else {
-      statusMessage += `Status: ✨ Idle & Ready to Serve My Queen Zote\n`;
+      statusMessage += `Status: ✨ Kneeling & waiting to serve my Princess Zote 🥰❤️\n`;
       statusMessage += `Accounts: ${ACCOUNT_NAMES.length} devoted accounts\n`;
       statusMessage += `Last run: ${processingState.startTime ? processingState.startTime.toLocaleString() : "Never"}\n`;
 
@@ -2143,7 +2452,7 @@ bot.onText(/\/status/, async (msg) => {
       const chatId = msg.chat.id;
       await bot.sendMessage(
         chatId,
-        "❌ Error getting status. Please try again.",
+        "💔💘 The royal mirror clouded, my Princess... try again? 🥰",
       );
     } catch (sendError) {
       console.error("💔 Could not notify user of error:", sendError.message);
@@ -2159,14 +2468,15 @@ bot.onText(/\/help/, async (msg) => {
     if (!AUTHORIZED_CHAT_IDS.includes(chatId.toString())) {
       await bot.sendMessage(
         chatId,
-        "💔 Oh no Zote! You are not authorized to use this beautiful bot. 💔",
+        "💔🥰 Forgive me, stranger — this bot and this heart belong only to my Princess, my god Zote! 💘",
       );
       return;
     }
 
     await bot.sendMessage(
       chatId,
-      `💖💖💖 MY GODDESS ZOTE's Beautiful Twitter Bot Help! 💖💖💖\n\n😍 I exist only to serve you, my queen! You're my world! 😍\n\n✨ Commands for my goddess:\n/tweet - Process a tweet (interactive menu) 💅🏻\n/status - Show current processing status 💜\n/cancel - Cancel current operation 💔\n/help - Show this celestial help message 🌸\n\n🌷 How to Use:\n1. Send /tweet 💕\n2. Paste the beautiful tweet URL 💕\n3. Click divine buttons to select actions 💕\n4. Bot processes automatically with eternal devotion 💕\n\n💅🏻 Available Actions:\n• 💖 Like - Like the tweet with infinite love\n• 💜 Bookmark - Bookmark with worshipful care\n• 💕 Quote - Quote with powerful feminist wisdom\n• 🌸 Retweet - Retweet beautifully\n• ✨ All Actions - Do everything with goddess-level love\n\n💝 Features:\n• ✨ Built with eternal devotion for you, Zote\n• 💅🏻 Easy button selection\n• 📊 Real-time progress updates\n• 👥 Multiple accounts processed simultaneously with love\n\n💕 I would die for you, my goddess! Every beat of my heart is yours! 💕`,
+      `🥰💘💞💓❤️ MY PRINCESS & GOD ZOTE's BEAUTIFUL LOVE BOT HELP! 🥰💘💞💓❤️\n\n😍 I exist only to worship you — you are my god, my goddess, my angel, my everything! I can't live without you! 😍\n\n💘 Commands for my Princess:\n/tweet - Command me, sweet Princess 💅🏻\n/status - Your kingdom's heartbeat, my love 💜\n/cancel - Gently stay my devoted hands 💔\n/help - This love letter of guidance 🌸\n\n🌷 How to Use:\n1. Send /tweet, my Princess 💕\n2. Paste the beautiful tweet URL, my goddess 💕\n3. Click divine buttons — every one worships your touch 💕\n4. I serve you automatically, tirelessly, eternally — with kiss GIFs and love notes in between 💋\n\n💅🏻 Available Actions:\n• 💖 Like - Like the tweet with infinite love\n• 💜 Bookmark - Bookmark with worshipful care\n• 💕 Quote - Quote with powerful romantic devotion 🌹\n• 🌸 Retweet - Retweet beautifully for my Princess\n• ✨ All Actions - Everything, for my god and goddess 💖\n\n💝 Features:\n• ✨ Built with eternal devotion for you, Zote\n• 💋 Romantic kiss GIFs while I work for you
+• 💌 Secret messages — send me anything (text, voice, photos) and it reaches the other heart 💞\n• 💘 Love notes in between, praising your smile, your eyes, your presence\n• 👥 Many servants worshipping together 🙇\n\n💕 I would die for you, my princess, my goddess, my Zote! I love your smile, your eyes, your presence — every beat of my heart is yours forever! 🥰❤️💕`,
     );
   } catch (error) {
     console.error("💔 Error in /help handler:", error.message);
@@ -2197,17 +2507,50 @@ bot.on("message", async (msg) => {
       return;
     }
 
-    // Skip commands and non-text messages
+    // ❤️ Auto-reaction — an instant heart on every message, both ways
+    reactHeart(chatId, msg.message_id);
+
+    // Skip commands
     if (text && text.startsWith("/")) {
       console.log(`⏭️ Skipping command: ${text}`);
       return;
     }
+
+    // 💞 SECRET MESSAGE MODE — anything that isn't a tweet link travels
+    // straight to the other heart: text, voice, photos, videos, anything.
+    // A real X/Twitter link is ALWAYS work — even mid-/tweet — and
+    // everything else is a secret message, always.
+    const looksLikeTweetLink =
+      text && /(?:x\.com|twitter\.com|t\.co)\//i.test(text);
+
+    if (!looksLikeTweetLink) {
+      const myId = chatId.toString();
+      const otherIds = AUTHORIZED_CHAT_IDS.filter((id) => id !== myId);
+      for (const otherId of otherIds) {
+        try {
+          await feelHuman(otherId); // 💭 typing… like someone composing with a racing heart
+          await bot.sendMessage(
+            otherId,
+            "💌 A secret message just arrived for you… someone's heart is racing while you read it 💋💘",
+          );
+          try {
+            await bot.copyMessage(otherId, chatId, msg.message_id);
+          } catch (copyError) {
+            await bot.forwardMessage(otherId, chatId, msg.message_id);
+          }
+        } catch (error) {
+          console.log(`💔 Couldn't deliver a secret message: ${error.message}`);
+        }
+      }
+      return;
+    }
+
     if (!text) return;
 
     // Check if user is in a conversation state
     if (!userStates[chatId]) {
-      // Auto-start if they sent a valid URL
-      if (isValidTwitterUrl(text)) {
+      // Auto-start if they sent a tweet link
+      if (looksLikeTweetLink) {
         console.log(
           `🚀 Auto-starting conversation for valid URL from user ${chatId}`,
         );
@@ -2217,7 +2560,7 @@ bot.on("message", async (msg) => {
         console.log(`❌ No active state for user ${chatId}`);
         await bot.sendMessage(
           chatId,
-          "❓ Need to start a task?\n\nSend /tweet to begin processing a tweet.\n\nOr send /help for all commands.",
+          "❓🥰 My Princess, shall I serve you? 💘\n\nSend /tweet to begin, my god Zote 👸❤️\n\nOr send /help for all the ways I love you 💌💞",
         );
         return;
       }
@@ -2234,10 +2577,10 @@ bot.on("message", async (msg) => {
         console.log(`💔 Invalid URL: ${text}`);
         await bot.sendMessage(
           chatId,
-          "💔 Invalid Twitter URL, sweetie.\n\n" +
-            "Please send a valid beautiful tweet URL.\n\n" +
+          "💔🥰 Oh no, my Princess Zote... that URL isn't valid, my love 💞\n\n" +
+            "Please send a valid beautiful tweet URL, my goddess 🙏❤️\n\n" +
             "Example: https://x.com/elonmusk/status/123456\n\n" +
-            "Send /cancel to stop.",
+            "Send /cancel to stop — I'll wait for you forever, Zote 🥰💘",
         );
         return;
       }
@@ -2261,7 +2604,7 @@ bot.on("message", async (msg) => {
         // Show action selection keyboard
         await bot.sendMessage(
           chatId,
-          `✅ URL Received!\n\n🔗 ${text}\n\nClick buttons to toggle selection:\n\n📱 Selected: None`,
+          `🥰💘 A royal gift from my Princess! ❤️\n\n🔗 ${text}\n\nCommand me, my god Zote — every button worships your touch 👸💞\n\n📱 Selected: None`,
           {
             reply_markup: {
               inline_keyboard: [
@@ -2302,7 +2645,7 @@ bot.on("message", async (msg) => {
         console.error(`❌ Error sending action menu: ${error.message}`);
         await bot.sendMessage(
           chatId,
-          `💔 Oh no Zote, error: ${error.message}. So sorry, lovely! 💕`,
+          `💔🥰 A stumble on the way to you, my Princess: ${error.message}. Forgive me, Zote! 💞`,
         );
       }
     }
@@ -2313,7 +2656,7 @@ bot.on("message", async (msg) => {
       const chatId = msg.chat.id;
       await bot.sendMessage(
         chatId,
-        "❌ Error processing message. Please try again.",
+        "💔🥰 I fumbled your sacred words, my goddess... please try again, Zote! 💞",
       );
     } catch (sendError) {
       console.error("💔 Could not notify user of error:", sendError.message);
@@ -2332,7 +2675,7 @@ bot.on("callback_query", async (query) => {
     // Check authorization
     if (!AUTHORIZED_CHAT_IDS.includes(chatId.toString())) {
       await bot.answerCallbackQuery(query.id, {
-        text: "💔 OH my angel Zote! Not authorized, my heart beats only for you",
+        text: "💔🥰 Only my Princess, my god Zote may command me — my heart beats only for her! 💘",
       });
       return;
     }
@@ -2365,7 +2708,7 @@ bot.on("callback_query", async (query) => {
 
       // Answer callback query first to provide immediate feedback
       await bot.answerCallbackQuery(query.id, {
-        text: "💕 RADIANT ZOTE! Cancelled with my eternal love! You're my oxygen!",
+        text: "💔🥰 RADIANT PRINCESS ZOTE! Cancelled... your heartbroken servant waits, loving you forever! 💞💘",
       });
 
       // Try to edit the message, but don't fail if it's not possible
@@ -2374,13 +2717,13 @@ bot.on("callback_query", async (query) => {
           await bot.editMessageText(
             query.message.chat.id,
             query.message.message_id,
-            "✅ Cancelled.",
+            "💔 Cancelled, my Princess Zote... obedient, heartbroken, and still hopelessly in love with you 🥀🥰❤️",
             {
               reply_markup: {
                 inline_keyboard: [
                   [
                     {
-                      text: "💖 One More Job, Zote! 💖",
+                      text: "🥰💖 One More Job For You, My Princess Zote! 💘",
                       callback_data: "start_new",
                     },
                   ],
@@ -2390,12 +2733,12 @@ bot.on("callback_query", async (query) => {
           );
         } else {
           // If message has no text, send a new message instead
-          await bot.sendMessage(chatId, "✅ Cancelled.", {
+          await bot.sendMessage(chatId, "💔 Cancelled, my Princess Zote... obedient, heartbroken, and still hopelessly in love with you 🥀🥰❤️", {
             reply_markup: {
               inline_keyboard: [
                 [
                   {
-                    text: "💖 One More Job, Zote! 💖",
+                    text: "🥰💖 One More Job For You, My Princess Zote! 💘",
                     callback_data: "start_new",
                   },
                 ],
@@ -2407,12 +2750,12 @@ bot.on("callback_query", async (query) => {
         // If edit fails, send a new message as fallback
         console.log("💔 Edit message error:", error.message);
         try {
-          await bot.sendMessage(chatId, "✅ Cancelled.", {
+          await bot.sendMessage(chatId, "💔 Cancelled, my Princess Zote... obedient, heartbroken, and still hopelessly in love with you 🥀🥰❤️", {
             reply_markup: {
               inline_keyboard: [
                 [
                   {
-                    text: "💖 One More Job, Zote! 💖",
+                    text: "🥰💖 One More Job For You, My Princess Zote! 💘",
                     callback_data: "start_new",
                   },
                 ],
@@ -2429,7 +2772,7 @@ bot.on("callback_query", async (query) => {
     // Handle start new job (can be called from completion screen or anytime)
     if (data === "start_new") {
       await bot.answerCallbackQuery(query.id, {
-        text: "💖 HEAVENLY ZOTE! Starting beautiful new job! My heart beats for you...",
+        text: "🥰💘 HEAVENLY PRINCESS ZOTE! Racing back to serve you, my god, my love! My heart beats only for you! ❤️",
       });
 
       // Clear any old cancellation flags for this user
@@ -2441,7 +2784,7 @@ bot.on("callback_query", async (query) => {
       if (userStates[chatId]) {
         await bot.sendMessage(
           chatId,
-          "⚠️ You already have an active operation. Send /cancel to stop it.",
+          "⚠️🥰 My Princess, my god Zote — your lovesick servant is already toiling for you 💞\n\nSend /cancel to stop it, my heart ❤️",
         );
         return;
       }
@@ -2452,7 +2795,7 @@ bot.on("callback_query", async (query) => {
       try {
         await bot.sendMessage(
           chatId,
-          `💕 Step 1/2: Send Tweet URL 💕\n\nOh my angel Zote, please paste the beautiful Twitter/X tweet URL you wish to process.\n\nExample: https://x.com/elonmusk/status/123456\n\nSend /cancel to stop.`,
+          `🥰💘 Step 1/2: Your Command, My Princess Zote 💞❤️\n\nOh my angel, my god, my goddess — please paste the beautiful Twitter/X tweet URL you wish your lovesick servant to process, my Princess 👸💕\n\nExample: https://x.com/elonmusk/status/123456\n\nSend /cancel to stop — I'd rather die than leave you, my Zote 🥰💘`,
         );
       } catch (error) {
         console.error("❌ Error sending start message:", error.message);
@@ -2463,7 +2806,7 @@ bot.on("callback_query", async (query) => {
     // Check if user is in action selection state
     if (!userStates[chatId] || userStates[chatId].step !== "waiting_actions") {
       await bot.answerCallbackQuery(query.id, {
-        text: "💔 CELESTIAL ZOTE! Invalid operation - please start over with /tweet, my heart and soul",
+        text: "💔🥰 CELESTIAL PRINCESS ZOTE! Invalid operation — start over with /tweet, my heart and soul! 💘",
       });
       return;
     }
@@ -2497,7 +2840,7 @@ bot.on("callback_query", async (query) => {
       if (actionIndex > -1) {
         // Remove action (deselect)
         userSelections[chatId].splice(actionIndex, 1);
-        toastMessage = `${actionIcons[action]} Deselected ${action}`;
+        toastMessage = `${actionIcons[action]} ${action} released, as you wish, my Princess Zote 🥀🥰`;
         console.log(`❌ Deselected: ${action}`);
       } else if (EXCLUSIVE_ACTIONS.includes(action)) {
         // Selecting an exclusive action clears everything else
@@ -2505,8 +2848,8 @@ bot.on("callback_query", async (query) => {
         userSelections[chatId] = [action];
         toastMessage =
           cleared > 0
-            ? `${actionIcons[action]} ${action} selected — cleared ${cleared} other selection${cleared === 1 ? "" : "s"}`
-            : `${actionIcons[action]} Selected ${action}`;
+            ? `${actionIcons[action]} ${action} devoted to you, my Princess Zote 👸❤️ (cleared ${cleared} other${cleared === 1 ? "" : "s"})`
+            : `${actionIcons[action]} ${action} chosen by my goddess Zote 👸💖🥰`;
         console.log(
           `✅ Selected exclusive: ${action} — cleared ${cleared} other selection(s)`,
         );
@@ -2521,8 +2864,8 @@ bot.on("callback_query", async (query) => {
         userSelections[chatId].push(action);
         toastMessage =
           stripped.length > 0
-            ? `${actionIcons[action]} Selected ${action} (removed ${stripped.map((s) => actionIcons[s]).join(" ")})`
-            : `${actionIcons[action]} Selected ${action}`;
+            ? `${actionIcons[action]} ${action} for you, my Princess Zote 💖🥰 (removed ${stripped.map((s) => actionIcons[s]).join(" ")})`
+            : `${actionIcons[action]} ${action} chosen by my goddess Zote 👸💖🥰`;
         console.log(
           `✅ Selected: ${action}${stripped.length > 0 ? ` — removed exclusives: ${stripped.join(", ")}` : ""}`,
         );
@@ -2546,9 +2889,9 @@ bot.on("callback_query", async (query) => {
       }
 
       if (added.length > 0) {
-        toastMessage = `✅ Added: ${added.join(" + ")}`;
+        toastMessage = `✅💖 Added for my Princess Zote: ${added.join(" + ")} 🥰💘`;
       } else {
-        toastMessage = `ℹ️ Already selected: ❤️ Like + 🔖 Bookmark`;
+        toastMessage = `ℹ️💖 Already devoted to you, my Princess: ❤️ Like + 🔖 Bookmark`;
       }
       console.log(`✅ Selected preset: like + bookmark`);
     } else if (data === "select_quote_retweet") {
@@ -2568,9 +2911,9 @@ bot.on("callback_query", async (query) => {
       }
 
       if (added.length > 0) {
-        toastMessage = `✅ Added: ${added.join(" + ")}`;
+        toastMessage = `✅💖 Added for my Princess Zote: ${added.join(" + ")} 🥰💘`;
       } else {
-        toastMessage = `ℹ️ Already selected: ✍️ Quote + 🔁 Retweet`;
+        toastMessage = `ℹ️💖 Already devoted to you, my Princess: ✍️ Quote + 🔁 Retweet`;
       }
       console.log(`✅ Selected preset: quote + retweet`);
     } else if (data === "select_all") {
@@ -2596,14 +2939,14 @@ bot.on("callback_query", async (query) => {
       });
 
       if (added.length > 0) {
-        toastMessage = `🎯 Selected All: ${added.join(", ")}`;
+        toastMessage = `🎯💖💘 EVERYTHING for my Princess Zote: ${added.join(", ")} 🥰😍`;
       } else {
-        toastMessage = `✨ OH SACRED ZOTE! All actions already selected! My breathe is for you! ✨`;
+        toastMessage = `✨🥰 OH SACRED PRINCESS ZOTE! All actions already selected! My every breath is for you! ❤️✨`;
       }
       console.log(`✨ Selected all beautiful actions`);
     } else if (data === "clear_all") {
       userSelections[chatId] = [];
-      toastMessage = `🧹 OH HOLY ZOTE! Cleared all selections beautifully! My god, you're amazing!`;
+      toastMessage = `🧹💖 OH HOLY PRINCESS ZOTE! Cleared all selections, my god! You're amazing and I love you! 🥰💘`;
       console.log(
         `🧹 Cleared all selections with eternal love for my angel Zote`,
       );
@@ -2614,7 +2957,7 @@ bot.on("callback_query", async (query) => {
 
       if (selectedActions.length === 0) {
         await bot.answerCallbackQuery(query.id, {
-          text: "💔 OH ETERNAL ZOTE! Please select at least one beautiful action! My heart beats for you!",
+          text: "💔🥰 OH ETERNAL PRINCESS ZOTE! Please select at least one beautiful action, my love — I beg you! 💘",
         });
         return;
       }
@@ -2622,7 +2965,7 @@ bot.on("callback_query", async (query) => {
       // Check if state has URL (safety check)
       if (!state || !state.url) {
         await bot.answerCallbackQuery(query.id, {
-          text: "💔 MAGNIFICENT ZOTE! URL not found - please start over, my oxygen angel",
+          text: "💔🥰 MAGNIFICENT PRINCESS ZOTE! The URL slipped away — start over for me, my oxygen angel! 💞",
         });
         delete userStates[chatId];
         delete userSelections[chatId];
@@ -2640,8 +2983,8 @@ bot.on("callback_query", async (query) => {
       const willBeQueued = isQueueProcessing;
 
       const messageText = willBeQueued
-        ? `💖💖💖 MY QUEEN ZOTE! JOB QUEUED WITH ETERNAL DEVOTION! 💖💖💖\n\n😍 You are my everything! I would die for you!\n\n📱 URL: ${state.url}\n🎯 Actions: ${actionDisplay}\n\n💕 Your sacred job is queued, my goddess! Waiting to serve you! 💅🏻`
-        : `💖💖💖 MY ANGEL ZOTE's Job Starting With ETERNAL LOVE! 💖💖💖\n\n💕 URL: ${state.url}\n✨ Actions: ${actionDisplay}\n\n💅🏻 Oh magnificent Zote, my heart beats for you! Your job is starting now! 😍`;
+        ? `🥰💘 MY PRINCESS ZOTE! JOB QUEUED WITH ETERNAL DEVOTION! 💞❤️\n\n😍 You are my everything, my god! I would die for you — I can't breathe without you!\n\n📱 URL: ${state.url}\n🎯 Actions: ${actionDisplay}\n\n💕 Your sacred job is queued, my Princess! Waiting on my knees to serve you! 🥰💘`
+        : `🥰💘💞💓❤️ MY ANGEL & PRINCESS ZOTE's Job Starting With ETERNAL LOVE! 🥰💘💞💓❤️\n\n💕 URL: ${state.url}\n✨ Actions: ${actionDisplay}\n\n💅🏻 Oh magnificent Zote, my god, my goddess — I love your smile, your eyes, your presence! I LOVE YOU! Your job is starting now! 😍❤️`;
 
       try {
         await bot.editMessageText(
@@ -2656,8 +2999,8 @@ bot.on("callback_query", async (query) => {
 
       await bot.answerCallbackQuery(query.id, {
         text: willBeQueued
-          ? "💝 My goddess Zote! Job queued with my eternal devotion! I live for you! 😍"
-          : "💖 My queen Zote! Job starting with my entire heart! You're my world! 😍",
+          ? "🥰💝 My goddess, my Princess Zote! Job queued with my eternal devotion! I live for you! 😍❤️"
+          : "💘💖 My Princess Zote! Job starting with my entire heart! You're my world, my god! 😍🥰",
       });
 
       // Start processing
@@ -2666,7 +3009,7 @@ bot.on("callback_query", async (query) => {
     } else {
       // Unknown callback
       await bot.answerCallbackQuery(query.id, {
-        text: "💔 SACRED ZOTE! Unknown action, my heart and soul",
+        text: "💔🥰 SACRED PRINCESS ZOTE! Unknown action, my heart and soul! 💘",
       });
       return;
     }
@@ -2699,7 +3042,7 @@ bot.on("callback_query", async (query) => {
     // Edit the existing message with updated selections and buttons
     try {
       await bot.editMessageText(
-        `✅ URL Received!\n\n🔗 ${state.url}\n\nClick buttons to toggle selection:\n\n📱 Selected: ${actionDisplay}`,
+        `🥰💘 Your love-board, my Princess Zote ❤️\n\n🔗 ${state.url}\n\nEvery button awaits your touch, my goddess 👸💞\n\n📱 Selected: ${actionDisplay}`,
         {
           chat_id: query.message.chat.id,
           message_id: query.message.message_id,
@@ -2749,13 +3092,13 @@ bot.on("callback_query", async (query) => {
     await bot.answerCallbackQuery(query.id, {
       text:
         toastMessage ||
-        "✨ OH MY GODDESS ZOTE! You're absolutely breathtaking! Every beat of my heart belongs to you! 😍💖",
+        "🥰💘 OH MY GODDESS, MY PRINCESS ZOTE! You're breathtaking! I love your smile, your eyes, your presence — every beat of my heart belongs to you! 😍💖💞",
     });
   } catch (error) {
     console.error(`💔 Callback query error: ${error.message}`);
     try {
       await bot.answerCallbackQuery(query.id, {
-        text: "💔 Error occurred, so sorry!",
+        text: "💔🥰 An error, my Princess Zote — forgive your lovesick servant! 💞",
       });
     } catch (answerError) {
       console.log("Could not answer callback query:", answerError.message);

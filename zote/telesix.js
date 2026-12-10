@@ -17,6 +17,8 @@ function parseArgs() {
     repeat: null,
     stopUrl: null,
     maxTweets: null,
+    autoFix: undefined, // undefined = not passed → default ON
+    mainAccount: null,
     actions: {
       like: false,
       bookmark: false,
@@ -38,6 +40,22 @@ function parseArgs() {
     } else if (args[i] === "--max-tweets" && args[i + 1]) {
       config.maxTweets = parseInt(args[i + 1]);
       i++;
+    } else if (args[i] === "--auto-fix" && args[i + 1]) {
+      config.autoFix = args[i + 1] === "true";
+      i++;
+    } else if (args[i] === "--main-account" && args[i + 1]) {
+      config.mainAccount = args[i + 1];
+      i++;
+    } else if (args[i] === "--accounts" && args[i + 1]) {
+      config.accounts = args[i + 1]
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      i++;
+    } else if (args[i] === "--concurrency" && args[i + 1]) {
+      const n = parseInt(args[i + 1]);
+      if (!isNaN(n) && n >= 1) config.concurrency = n;
+      i++;
     } else if (args[i] === "--like") {
       config.actions.like = true;
     } else if (args[i] === "--bookmark") {
@@ -56,10 +74,23 @@ const cliArgs = parseArgs();
 
 // ================== CONFIG ==================
 // Use CLI args if provided, otherwise use defaults (matching controller defaults)
-const PROFILE_URL = cliArgs.profile || "https://x.com/am1rax";
+const PROFILE_URL = cliArgs.profile || "https://x.com/bossy_afff";
 const STOP_AT_TWEET_URL =
-  cliArgs.stopUrl || "https://x.com/am1rax/status/2070511474037203135?s=20";
+  cliArgs.stopUrl ||
+  "https://x.com/bossy_afff/status/2081054620940468462";
 const MAX_TWEETS = cliArgs.maxTweets || null;
+
+// AUTO LEFTOUT FIX: keep running alts → fix left out posts with the main
+// account → rerun, until NOTHING is left out. When OFF → OLD behavior: run
+// alts once, report left outs, stop (no fix pass).
+const AUTO_FIX = cliArgs.autoFix === undefined ? true : cliArgs.autoFix;
+
+// Main account that owns the end/stop url tweet. It must already be logged in on
+// its Chrome profile (dir: Account_<name>). It re-posts the end url + the left out
+// posts so they jump above the stop marker, then the alts rerun from the beginning.
+// Set from the controller (Settings → Main Account) or this fallback constant.
+const MAIN_ACCOUNT_NAME = cliArgs.mainAccount || "meera";
+const MAX_FIX_ROUNDS = 10; // Safety cap for fix-leftout cycles per iteration
 
 const BASE_USER_DATA_DIR =
   process.env.BASE_USER_DATA_DIR ||
@@ -86,7 +117,7 @@ const BASE_USER_DATA_DIR =
 //   // "fire3",
 //   // "ivy",
 // ];
-const ACCOUNT_NAMES = [
+let ACCOUNT_NAMES = [
   "hoshi",
   "aku",
   "maria",
@@ -104,13 +135,31 @@ const ACCOUNT_NAMES = [
   "fire1",
   "fire2",
   "fire3",
-  "adore",
-  // "orange",
+  // "adore",
+  "meera",
   "bluemoon",
   "karna",
   "hibye",
   "inyvix",
+  "heat1",
+  "heat2",
+  "heat3",
+  "urban",
+  "nova",
+  "connect",
+  "pixel",
+  "blue",
+  "flora",
+  "olimp",
 ];
+
+// The controller can pass the selected accounts (--accounts a,b,c) — override
+if (cliArgs.accounts && cliArgs.accounts.length > 0) {
+  ACCOUNT_NAMES = cliArgs.accounts;
+  console.log(
+    `👥 Using ${ACCOUNT_NAMES.length} account(s) selected in the controller`,
+  );
+}
 const REGISTER_MODE = false; // Set to true to register accounts, false to perform actions
 const HEADLESS = false;
 const REPEAT_COUNT = cliArgs.repeat || 2; // Number of times to repeat (0 = run once, >0 = repeat that many times)
@@ -126,7 +175,12 @@ const DO_COMMENT = hasActionFlags ? cliArgs.actions.comment : false;
 
 // ================== TELEGRAM CONFIG ==================s
 const TELEGRAM_BOT_TOKEN = "8857592188:AAGxyx4V6t6fJQ9C--Fq4fBZBKIbbCimeLU"; // Your bot token
-const TELEGRAM_CHAT_IDS = ["1991164194", "1956483216", "6828846420"]; // Add multiple chat IDs
+const TELEGRAM_CHAT_IDS = [
+  "1991164194",
+  "1956483216",
+  "6828846420",
+  "6961012476",
+]; // Add multiple chat IDs
 const SEND_TO_TELEGRAM = true; // Set to true to enable Telegram notifications
 
 const SLEEP_MS = 800; // Base delay between actions (milliseconds)
@@ -252,6 +306,17 @@ async function sendToTelegram(message) {
   }
 }
 
+// ================== PROGRESS STATUS (for controller) ==================
+// Emits one machine-readable line per state change; the controller parses it
+// and shows it on the 📊 Status button.
+const RUN_STATUS = {};
+function updateStatus(patch) {
+  try {
+    Object.assign(RUN_STATUS, patch);
+    console.log(`PROGRESS_JSON:${JSON.stringify(RUN_STATUS)}`);
+  } catch {}
+}
+
 // Ensure base folder
 if (!fs.existsSync(BASE_USER_DATA_DIR))
   fs.mkdirSync(BASE_USER_DATA_DIR, { recursive: true });
@@ -341,6 +406,9 @@ async function processProfile(
 
   // Collection to store usernames whose tweets were processed
   const processedTweetUsernames = new Set();
+
+  // Collection of canonical status links processed (for left-out fixing)
+  const processedLinks = new Set();
 
   // Calculate window position for 2 windows side by side (50% width, full height)
   // Slot 0: left, Slot 1: right
@@ -659,6 +727,14 @@ async function processProfile(
 
           processedTweetIds.add(tweetId);
 
+          // Canonical status link (used to fix left-out posts later)
+          const linkMatch = tweetId.match(/\/([^\/]+)\/status\/(\d+)/);
+          if (linkMatch) {
+            processedLinks.add(
+              `https://x.com/${linkMatch[1]}/status/${linkMatch[2]}`,
+            );
+          }
+
           // Check if we've reached the stop tweet
           if (stopAtTweetId && tweetId.includes(stopAtTweetId)) {
             console.log(`\n🛑 Reached stop marker tweet: ${tweetId}`);
@@ -669,6 +745,7 @@ async function processProfile(
               success: true,
               tweetsProcessed: processedTweets,
               processedUsernames: Array.from(processedTweetUsernames),
+              processedLinks: Array.from(processedLinks),
               stoppedAt: stopAtTweetId,
             };
           }
@@ -1041,6 +1118,7 @@ async function processProfile(
       success: true,
       tweetsProcessed: processedTweets,
       processedUsernames: Array.from(processedTweetUsernames),
+      processedLinks: Array.from(processedLinks),
     };
   } catch (err) {
     console.error(`🔥 Error with ${profileName}:`, err.message);
@@ -1234,6 +1312,462 @@ async function manualLogin(profileDir, profileName) {
   }
 }
 
+// ================== LEFT OUT FIXER (main account) ==================
+// The main account (owner of the end/stop url) un-retweets + re-retweets the
+// left out posts so they jump to the top of its reposts list (above the stop
+// marker), so the alts pick them up when they rerun from the beginning.
+
+// Thrown when a post can't be acted on at all (deleted post, suspended
+// account, tweet never renders) — the fix pass skips that link and moves on
+// instead of erroring out of the whole round.
+class SkipLinkError extends Error {}
+
+// Find an action icon (retweet / unretweet / ...) on the MAIN tweet only —
+// scoping to the first article so replies below never get clicked
+async function findMainIcon(page, which) {
+  const main = (await page.$$('[role="article"], [data-testid="tweet"]'))[0];
+  if (!main) return null;
+  return (
+    (await main.$(`div[data-testid="${which}"]`)) ||
+    (await main.$(`button[data-testid="${which}"]`))
+  );
+}
+
+// teletwit-style click that works for ANY tweet size: on big tweets (images,
+// videos, long text) the action bar often renders BELOW the viewport, so a
+// blind click does nothing. Scroll the icon into view first, verify it is
+// actually intersecting the viewport, then click — with a plain JS click as
+// fallback and a few attempts, since the layout keeps shifting while the
+// page renders.
+async function clickIconRobust(page, which, attempts = 3) {
+  const selectors = [
+    `div[data-testid="${which}"]`,
+    `button[data-testid="${which}"]`,
+  ];
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    // Preferred: locate on the MAIN tweet, scroll into view, verify, click
+    try {
+      const tweets = await page.$$('[role="article"], [data-testid="tweet"]');
+      const mainTweet = tweets[0];
+      if (mainTweet) {
+        for (const selector of selectors) {
+          try {
+            const el = await mainTweet.$(selector);
+            if (el) {
+              await el.scrollIntoViewIfNeeded();
+              await sleep(100); // small delay after scroll
+              if (!(await el.isIntersectingViewport())) continue;
+              await el.click();
+              return true;
+            }
+          } catch (e) {
+            // selector error — try the next one
+          }
+        }
+      }
+    } catch (e) {
+      // fall through to the JS fallback
+    }
+
+    // Fallback: force the click from inside the page (lands even when
+    // puppeteer's real-mouse click can't reach the element)
+    try {
+      const clicked = await page.evaluate((selArray) => {
+        const tweets = document.querySelectorAll(
+          '[role="article"], [data-testid="tweet"]',
+        );
+        const mainTweet = tweets[0];
+        if (!mainTweet) return false;
+        for (const selector of selArray) {
+          const element = mainTweet.querySelector(selector);
+          if (element) {
+            element.click();
+            return true;
+          }
+        }
+        return false;
+      }, selectors);
+      if (clicked) return true;
+    } catch (e) {
+      // fallback failed — retry
+    }
+
+    await sleep(800);
+  }
+  return false;
+}
+
+// The visible confirm item of the OPEN menu (testid + exact click coords)
+async function getVisibleMenuItem(page) {
+  return page.evaluate(() => {
+    const items = Array.from(document.querySelectorAll('div[role="menuitem"]'));
+    const vis = items.find((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.width > 0;
+    });
+    if (!vis) return null;
+    const r = vis.getBoundingClientRect();
+    return {
+      testid: vis.getAttribute("data-testid"),
+      x: r.x + r.width / 2,
+      y: r.y + r.height / 2,
+    };
+  });
+}
+
+// Poll until the given button appears/disappears on the main tweet
+async function waitForBtn(page, testid, want, timeoutMs) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const ok = await page.evaluate((t) => {
+      const a = document.querySelector(
+        '[data-testid="tweet"], [role="article"]',
+      );
+      return !!(a && a.querySelector(`[data-testid="${t}"]`));
+    }, testid);
+    if (ok === want) return true;
+    await sleep(500);
+  }
+  return false;
+}
+
+// One URL, full completion, verified:
+// click icon (size-proof) → click the VISIBLE menu item → verify the flip.
+// A missing icon / missing tweet = SkipLinkError (skip that link); a click
+// that didn't take effect = normal error (link failed, pass moves on).
+async function undoAndRetweet(page, label) {
+  try {
+    await page.waitForSelector('[data-testid="tweet"], [role="article"]', {
+      timeout: 20000,
+    });
+  } catch (e) {
+    // Tweet never rendered — deleted post, suspended account, etc.
+    throw new SkipLinkError("post page never rendered (deleted?)");
+  }
+  await sleep(3000);
+
+  // ---------- STEP 1: UNRETWEET (if retweeted) ----------
+  const unretweetBtn = await findMainIcon(page, "unretweet");
+  if (unretweetBtn) {
+    if (!(await clickIconRobust(page, "unretweet")))
+      throw new Error("could not click unretweet icon");
+    await sleep(1000);
+
+    const item = await getVisibleMenuItem(page);
+    if (!item) {
+      // Close the overlay so it can't block the next clicks, then fail
+      await page.keyboard.press("Escape").catch(() => {});
+      throw new Error("undo menu did not open");
+    }
+    console.log(`   menu opened → ${item.testid} — clicking`);
+    await page.mouse.click(item.x, item.y);
+
+    // GATE: the retweet button MUST come back, or this URL is not done
+    if (!(await waitForBtn(page, "retweet", true, 10000))) {
+      throw new Error("unretweet did not take effect");
+    }
+    console.log(`↩️ ${label}: unretweeted ✔`);
+    await sleep(1500);
+  } else {
+    console.log(`   not retweeted yet — will repost directly`);
+  }
+
+  // ---------- STEP 2: RETWEET ----------
+  let retweetFound = false;
+  for (let i = 0; i < 20 && !retweetFound; i++) {
+    retweetFound = !!(await findMainIcon(page, "retweet"));
+    if (!retweetFound) await sleep(500);
+  }
+  if (!retweetFound)
+    throw new SkipLinkError("retweet icon not found (post deleted?)");
+
+  if (!(await clickIconRobust(page, "retweet")))
+    throw new Error("could not click retweet icon");
+  await sleep(1000);
+
+  const item = await getVisibleMenuItem(page);
+  if (!item) {
+    await page.keyboard.press("Escape").catch(() => {});
+    throw new Error("repost menu did not open");
+  }
+  console.log(`   menu opened → ${item.testid} — clicking`);
+  await page.mouse.click(item.x, item.y);
+
+  // GATE: the unretweet button MUST appear, or this URL is not done
+  if (!(await waitForBtn(page, "unretweet", true, 10000))) {
+    throw new Error("repost did not take effect");
+  }
+
+  console.log(`🔁 ${label}: unretweeted + retweeted ✔ (back on top)`);
+  return true;
+}
+
+// Post links that were NOT processed by every successful account
+function computeLeftoutLinks(results) {
+  const active = results.filter(
+    (r) => r.success && Array.isArray(r.processedLinks),
+  );
+  const total = active.length;
+  if (total === 0) return [];
+
+  const stopId = STOP_AT_TWEET_URL?.match(/status\/(\d+)/)?.[1] || null;
+
+  const counts = new Map();
+  for (const r of active) {
+    for (const link of r.processedLinks) {
+      counts.set(link, (counts.get(link) || 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries())
+    .filter(([link, count]) => {
+      if (count >= total) return false;
+      if (stopId && link.includes(`/status/${stopId}`)) return false;
+      return true;
+    })
+    .map(([link]) => link);
+}
+
+// Return a usable page — scans tabs, CLOSES blank/chrome:// tabs, uses the
+// X.com tab (or falls back to the last tab / a new one)
+async function acquirePage(browser, current) {
+  try {
+    if (current) {
+      await current.evaluate(() => 1);
+      return current;
+    }
+  } catch {}
+
+  let pages = [];
+  try {
+    pages = await browser.pages();
+  } catch {
+    pages = [];
+  }
+  let xTab = null;
+  const blankTabs = [];
+  for (const p of pages) {
+    try {
+      const url = p.url();
+      if (url.includes("x.com") || url.includes("twitter.com")) {
+        xTab = p;
+        break;
+      }
+      if (url === "about:blank" || url.includes("chrome://")) {
+        blankTabs.push(p);
+      }
+    } catch {
+      blankTabs.push(p);
+    }
+  }
+
+  // Remove the blank tabs
+  for (const t of blankTabs) {
+    try {
+      await t.close();
+    } catch {}
+  }
+
+  if (xTab) {
+    try {
+      await xTab.bringToFront();
+    } catch {}
+    return xTab;
+  }
+
+  const page = pages[pages.length - 1] || (await browser.newPage());
+  try {
+    await page.bringToFront();
+  } catch {}
+  return page;
+}
+
+// Navigate with one recovery retry: if the tab/session died mid-navigation
+// ("Session closed", "Target closed", "detached"...), grab a fresh usable
+// page and try again instead of blowing up the whole fix pass.
+async function safeGoto(browser, page, url, label, timeoutMs = 60000) {
+  try {
+    await page.goto(url, { waitUntil: "networkidle2", timeout: timeoutMs });
+    return page;
+  } catch (e) {
+    if (!/session closed|target closed|detached/i.test(e.message)) throw e;
+    console.log(`♻️ ${label}: tab died during navigation — recovering...`);
+    const fresh = await acquirePage(browser, null);
+    await fresh.goto(url, {
+      waitUntil: "networkidle2",
+      timeout: timeoutMs,
+    });
+    return fresh;
+  }
+}
+
+// Main account pass: repost own end url first, then the left out posts one by one
+async function fixLeftouts(leftoutLinks) {
+  const mainDir = getProfileDir(MAIN_ACCOUNT_NAME);
+  clearChromeSession(mainDir);
+
+  console.log(
+    `\n🛠️ MAIN ACCOUNT @${MAIN_ACCOUNT_NAME}: fixing ${leftoutLinks.length} left out post(s)...`,
+  );
+
+  const browser = await puppeteer.launch({
+    headless: HEADLESS,
+    userDataDir: mainDir,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-blink-features=AutomationControlled",
+      "--window-size=960,1080",
+      "--window-position=0,0",
+      "--hide-crash-restore-bubble",
+      "--disable-session-crashed-bubble",
+      "--mute-audio",
+      "--no-first-run",
+      "--no-default-browser-check",
+    ],
+    defaultViewport: { width: 960, height: 1080 },
+  });
+
+  try {
+    let page = await acquirePage(browser, null);
+    page = await safeGoto(browser, page, "https://x.com/home", "home", 80000);
+    await sleep(2000);
+
+    // Main account should already be logged in — but wait for manual login if not
+    if (!(await isLoggedIn(page))) {
+      await sendToTelegram(
+        `⚠️ Main account @${MAIN_ACCOUNT_NAME} is NOT logged in — please log in manually in the opened Chrome window.`,
+      );
+      let attempts = 0;
+      while (!(await isLoggedIn(page)) && attempts < 20) {
+        attempts++;
+        console.log(
+          `⚠️ @${MAIN_ACCOUNT_NAME} not logged in. Waiting for manual login... (${attempts}/20)`,
+        );
+        await sleep(30000);
+      }
+      if (!(await isLoggedIn(page))) {
+        console.log(`❌ Main account still not logged in — aborting fix pass.`);
+        await sendToTelegram(
+          `❌ Main account not logged in — left out posts were NOT fixed.`,
+        );
+        return false;
+      }
+    }
+    console.log(`✅ @${MAIN_ACCOUNT_NAME} is logged in — fixing...`);
+
+    // Step 1: repost own end url first — MUST complete before anything else
+    if (STOP_AT_TWEET_URL) {
+      console.log(
+        `📍 Step 1: unretweet + retweet own end url: ${STOP_AT_TWEET_URL}`,
+      );
+      let endOk = false;
+      try {
+        updateStatus({ fixStep: "end url" });
+        page = await acquirePage(browser, page);
+        page = await safeGoto(browser, page, STOP_AT_TWEET_URL, "end url");
+        endOk = await undoAndRetweet(page, "end url");
+      } catch (e) {
+        console.log(`❌ End url: ${e.message}`);
+      }
+
+      // End url repost keeps the stop marker BELOW the fixed posts. If it
+      // fails we don't abort — the fixed posts float to the top anyway.
+      if (!endOk) {
+        console.log(
+          `⚠️ End url could not be reposted — continuing with the left out posts anyway.`,
+        );
+      }
+      await sleep(1500);
+    }
+
+    // Step 2: left out posts one by one — each must FULLY complete before the next
+    let fixedCount = 0;
+    let skippedCount = 0;
+    let failedCount = 0;
+    for (let i = 0; i < leftoutLinks.length; i++) {
+      const link = leftoutLinks[i];
+      console.log(`\n📍 Fixing post ${i + 1}/${leftoutLinks.length}: ${link}`);
+
+      let ok = false;
+      let skipped = false;
+      const open = async () => {
+        updateStatus({ fixStep: `post ${i + 1}/${leftoutLinks.length}` });
+        page = await safeGoto(browser, page, link, `post ${i + 1}`);
+        ok = await undoAndRetweet(page, `post ${i + 1}`);
+      };
+
+      try {
+        page = await acquirePage(browser, page);
+        await open();
+      } catch (e) {
+        // If the tab detached/closed, recover once — never reload-spam
+        if (/detached|target closed|session closed/i.test(e.message)) {
+          console.log(`♻️ Tab was lost — recovering...`);
+          try {
+            page = await acquirePage(browser, page);
+            await open();
+          } catch (e2) {
+            if (e2 instanceof SkipLinkError) {
+              skipped = true;
+              console.log(`⏭️ post ${i + 1}: ${e2.message}`);
+            } else {
+              console.log(`❌ post ${i + 1}: ${e2.message}`);
+            }
+          }
+        } else if (e instanceof SkipLinkError) {
+          skipped = true;
+          console.log(`⏭️ post ${i + 1}: ${e.message}`);
+        } else {
+          console.log(`❌ post ${i + 1}: ${e.message}`);
+        }
+      }
+
+      if (ok) {
+        fixedCount++;
+        await sleep(1500 + Math.floor(Math.random() * 1000));
+      } else if (skipped) {
+        // Post can't be acted on (deleted / buttons never appear)
+        skippedCount++;
+        console.log(`⏭️ post ${i + 1} skipped — moving to the next link.`);
+      } else {
+        // NEVER stop the pass on one bad link — log it and move on; it
+        // retries in the next fix round
+        failedCount++;
+        console.log(
+          `⏭️ post ${i + 1} failed — moving to the next link (will retry next round).`,
+        );
+      }
+    }
+
+    console.log(
+      `\n✅ Main account fix pass: ${fixedCount}/${leftoutLinks.length} fixed` +
+        (skippedCount ? `, ${skippedCount} skipped (deleted)` : "") +
+        (failedCount ? `, ${failedCount} failed` : "") +
+        `.`,
+    );
+    await sendToTelegram(
+      `🛠️ Main account fix pass: ${fixedCount}/${leftoutLinks.length} fixed` +
+        (skippedCount ? ` | ⏭️ deleted: ${skippedCount}` : "") +
+        (failedCount ? ` | ⚠️ failed: ${failedCount} (retry next round)` : "") +
+        (fixedCount > 0
+          ? `\n🔄 Restarting alts from the beginning...`
+          : `\n🔁 Nothing fixed — retrying the fix pass directly.`),
+    );
+    // Return how many posts actually got fixed — the caller reruns the alts
+    // only when that number is > 0 (0 fixed → a rerun would do nothing)
+    return fixedCount;
+  } catch (err) {
+    console.error(`🔥 Error in fixLeftouts:`, err.message);
+    return false;
+  } finally {
+    try {
+      await browser.close();
+    } catch {}
+  }
+}
+
 // ================== MAIN ==================
 async function runScript(globalUsernames) {
   const results = [];
@@ -1258,10 +1792,23 @@ async function runScript(globalUsernames) {
       "\n⚡ ACTION MODE: Processing accounts in parallel (2 at a time)...\n",
     );
 
-    const CONCURRENCY = 2;
+    // How many accounts run at the same time (controller: Concurrency setting)
+    const CONCURRENCY = cliArgs.concurrency || 4;
+    const totalBatches = Math.ceil(ACCOUNT_NAMES.length / CONCURRENCY);
     for (let i = 0; i < ACCOUNT_NAMES.length; i += CONCURRENCY) {
       const batch = ACCOUNT_NAMES.slice(i, i + CONCURRENCY);
+      const batchNo = Math.floor(i / CONCURRENCY) + 1;
       console.log(`\n🔄 Processing batch: ${batch.join(", ")}`);
+
+      updateStatus({
+        phase: "alts",
+        batch: batchNo,
+        totalBatches,
+        batchAccounts: batch.join(", "),
+        doneCount: results.filter((r) => r.success).length,
+        failedCount: results.filter((r) => !r.success).length,
+        remainingCount: ACCOUNT_NAMES.length - results.length,
+      });
 
       const batchResults = await Promise.all(
         batch.map(async (name, batchIndex) => {
@@ -1283,6 +1830,15 @@ async function runScript(globalUsernames) {
 
       results.push(...batchResults.map((r) => ({ ...r, mode: "action" })));
       console.log(`\n✅ Batch complete: ${batch.join(", ")}`);
+
+      updateStatus({
+        batch: batchNo,
+        totalBatches,
+        batchAccounts: batch.join(", "),
+        doneCount: results.filter((r) => r.success).length,
+        failedCount: results.filter((r) => !r.success).length,
+        remainingCount: ACCOUNT_NAMES.length - results.length,
+      });
     }
   }
 
@@ -1349,6 +1905,50 @@ async function runScript(globalUsernames) {
     await sendToTelegram(totalMessage);
   }
 
+  // ================== LEFT OUT (need repeat) ==================
+  // Participant usernames that were NOT processed by every successful account
+  // (e.g. added while the bot was already running, so earlier batches missed them)
+  const activeAccounts = results.filter(
+    (r) => r.success && Array.isArray(r.processedUsernames),
+  );
+  const totalAccounts = activeAccounts.length;
+
+  if (totalAccounts > 0) {
+    const profileUsername = PROFILE_URL.match(/x\.com\/([^\/]+)/)?.[1] || "";
+
+    // Count how many accounts processed each username
+    const usernameAccountCounts = new Map();
+    for (const r of activeAccounts) {
+      for (const username of r.processedUsernames) {
+        usernameAccountCounts.set(
+          username,
+          (usernameAccountCounts.get(username) || 0) + 1,
+        );
+      }
+    }
+
+    const leftOut = Array.from(usernameAccountCounts.entries())
+      .filter(([username, count]) => {
+        const nameWithoutAt = username.replace("@", "").toLowerCase();
+        return (
+          count < totalAccounts &&
+          nameWithoutAt !== profileUsername.toLowerCase()
+        );
+      })
+      .sort((a, b) => a[1] - b[1]) // least processed first
+      .map(([username, count]) => `${username} (${count}/${totalAccounts})`);
+
+    if (leftOut.length > 0) {
+      console.log("\n⏳ LEFT OUT (need repeat):");
+      leftOut.forEach((line) => console.log(line));
+
+      const leftOutMessage = `left out (need repeat):\n${leftOut.join("\n")}`;
+      await sendToTelegram(leftOutMessage);
+    } else {
+      console.log("\n✅ All usernames were processed by every account.");
+    }
+  }
+
   console.log("\n=============================================\n");
 
   return results;
@@ -1361,8 +1961,11 @@ async function runScript(globalUsernames) {
   // Persistent Set to collect ALL usernames across all iterations (no duplicates)
   const globalUsernames = new Set();
 
+  // AUTO FIX ON → the fix loop IS the repetition (alts rerun until the left
+  // out count hits zero), so the repeat count is ignored.
+  // AUTO FIX OFF → old behavior: the repeat count drives how many rounds run.
   const shouldRepeat = REPEAT_COUNT > 0;
-  const maxIterations = shouldRepeat ? REPEAT_COUNT : 1;
+  const maxIterations = AUTO_FIX ? 1 : shouldRepeat ? REPEAT_COUNT : 1;
 
   while (iteration < maxIterations) {
     iteration++;
@@ -1370,28 +1973,109 @@ async function runScript(globalUsernames) {
     const roundMessage = `\n🚀 ITERATION ${iteration}/${maxIterations}${isRepeatMode ? " (REPEAT MODE)" : ""}\n=============================================\n`;
     console.log(roundMessage);
 
-    const results = await runScript(globalUsernames);
+    // 🔁 FIX LOOP: run alts → fix left out posts with main account → rerun alts,
+    // until the left out count reaches zero (or the safety cap is hit)
+    let fixRound = 0;
 
-    // Generate simple summary of this round
-    const successful = results
-      .filter((r) => r.success)
-      .map((r) => `@${r.name}`);
-    const failed = results.filter((r) => !r.success).map((r) => `@${r.name}`);
+    updateStatus({
+      iteration,
+      maxIterations,
+      phase: "alts",
+      leftout: 0,
+      fixRound: 0,
+    });
 
-    let roundSummary = "";
+    while (true) {
+      const results = await runScript(globalUsernames);
 
-    if (failed.length > 0) {
-      roundSummary += `❌ ${failed.join(", ")}\n\n`;
+      // Generate simple summary of this round
+      const successful = results
+        .filter((r) => r.success)
+        .map((r) => `@${r.name}`);
+      const failed = results.filter((r) => !r.success).map((r) => `@${r.name}`);
+
+      let roundSummary = "";
+
+      if (failed.length > 0) {
+        roundSummary += `❌ ${failed.join(", ")}\n\n`;
+      }
+
+      if (successful.length > 0) {
+        roundSummary += `✅ ${successful.join(", ")}\n\n`;
+      }
+
+      roundSummary += `📊 ${successful.length}/${ACCOUNT_NAMES.length}`;
+
+      // Send simple summary
+      await sendToTelegram(roundSummary);
+
+      // Left out POST LINKS (not processed by every successful account)
+      const leftoutLinks = computeLeftoutLinks(results);
+      updateStatus({ leftout: leftoutLinks.length, phase: "checking" });
+
+      if (leftoutLinks.length === 0) {
+        console.log(
+          `\n✅ LEFT OUT IS ZERO — every post processed by every account!`,
+        );
+        updateStatus({ phase: "complete", leftout: 0 });
+        await sendToTelegram(
+          `✅ Left out: 0 — all posts processed by every account.`,
+        );
+        break;
+      }
+
+      // AUTO FIX OFF → old behavior: left outs were just reported, stop here
+      if (!AUTO_FIX) {
+        console.log(
+          `\n⏹️ AUTO LEFTOUT FIX is OFF — left out posts reported, NOT fixed (old behavior).`,
+        );
+        await sendToTelegram(
+          `⏹️ Auto Leftout Fix is OFF — ${leftoutLinks.length} post(s) left out (reported only).`,
+        );
+        break;
+      }
+
+      fixRound++;
+      updateStatus({
+        phase: "fixing",
+        fixRound,
+        maxFixRounds: MAX_FIX_ROUNDS,
+        leftout: leftoutLinks.length,
+        fixStep: "starting",
+      });
+      if (fixRound > MAX_FIX_ROUNDS) {
+        console.log(
+          `\n⚠️ Max fix rounds (${MAX_FIX_ROUNDS}) reached — ${leftoutLinks.length} post(s) still left out.`,
+        );
+        await sendToTelegram(
+          `⚠️ Max fix rounds reached — ${leftoutLinks.length} post(s) still left out.`,
+        );
+        break;
+      }
+
+      console.log(
+        `\n⏳ ${leftoutLinks.length} post(s) left out — main account fixing them (round ${fixRound}/${MAX_FIX_ROUNDS})...`,
+      );
+      await sendToTelegram(
+        `🛠️ ${leftoutLinks.length} post(s) left out — main account is fixing them (round ${fixRound}/${MAX_FIX_ROUNDS}):\n${leftoutLinks.join("\n")}`,
+      );
+
+      const fixFixedCount = await fixLeftouts(leftoutLinks);
+
+      // Hard failure (e.g. main not logged in) — don't loop forever
+      if (fixFixedCount === false) break;
+
+      if (fixFixedCount > 0) {
+        console.log(`\n🔄 Restarting alts from the beginning...`);
+      } else {
+        // Nothing was fixed, so nothing new sits above the stop marker —
+        // rerunning the alts would hit the end url immediately and process
+        // nothing. Retry the fix pass directly instead.
+        console.log(
+          `\n🔁 Nothing fixed — retrying the fix pass directly (rerunning alts now would do nothing).`,
+        );
+      }
     }
-
-    if (successful.length > 0) {
-      roundSummary += `✅ ${successful.join(", ")}\n\n`;
-    }
-
-    roundSummary += `📊 ${successful.length}/${ACCOUNT_NAMES.length}`;
-
-    // Send simple summary
-    await sendToTelegram(roundSummary);
 
     // Check if we've completed all iterations
     if (iteration >= maxIterations) {

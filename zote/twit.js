@@ -9,8 +9,7 @@ puppeteer.use(StealthPlugin());
 
 // ================== CONFIG ==================
 const TWEET_URL =
-  process.env.TWEET_URL ||
-  "https://x.com/xm_muva/status/2073051958789783670?s=20";
+  process.env.TWEET_URL || "https://x.com/ma1ybe/status/2102832076386914373";
 
 const BASE_USER_DATA_DIR =
   process.env.BASE_USER_DATA_DIR ||
@@ -22,16 +21,6 @@ const ACCOUNT_NAMES = [
   // "maria",
   // "pagal",
   // "yuki",
-  // "adore",
-  // "orange",
-  // "bluemoon",
-  // "karna",
-  // "hibye",
-  // "inyvix",
-  // "bae",
-  // "anchinka",
-  // "ivy",
-  "meera",
   // "nayra",
   // "xoya",
   // "zeni",
@@ -44,15 +33,43 @@ const ACCOUNT_NAMES = [
   // "fire1",
   // "fire2",
   // "fire3",
+  // "adore",
+  // // "orange",
+  // "bluemoon",
+  // "karna",
+  // "hibye",
+  // "inyvix",
+  // "ysllexy",
+  // "heat1",
+  // "heat2",
+  // "heat3",
+  // 'air1',
+  // 'air2'
+  // "urban",
+  // 'nova',
+  // 'connect',
+  // 'pixel',
+  // 'blue',
+  // 'flora',
+  // 'olimp'
+  // "black"
+  // "peach",
+  // "lilac",
+  // "purple",
+  "chai",
+  // "bluex"
+  // "vibe",
+  // "filter",
+  // "silent",
 ];
 const REGISTER_MODE = true;
 const HEADLESS = false;
 
 // ================== ACTION CONFIG ==================
 const DO_LIKE = true;
-const DO_BOOKMARK = false;
-const DO_QUOTE = false; // Quote tweet with random text
-const DO_RETWEET = false; // Simple retweet/repost
+const DO_BOOKMARK = true;
+const DO_QUOTE = true; // Quote tweet with random text
+const DO_RETWEET = true; // Simple retweet/repost
 const SLEEP_MS = 1500;
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
@@ -345,13 +362,14 @@ async function clickIfVisible(page, selectors = []) {
       try {
         const el = await mainTweet.$(selector);
         if (el) {
-          // Ensure element is visible and clickable
-          const isVisible = await el.isIntersectingViewport();
-          if (!isVisible) continue;
-
-          // Scroll element into view if needed
+          // Scroll element into view FIRST — fixes overscroll where the
+          // action bar (like/bookmark) ends up above the viewport
           await el.scrollIntoViewIfNeeded();
           await sleep(100); // Small delay after scroll
+
+          // Then verify it is actually visible and clickable
+          const isVisible = await el.isIntersectingViewport();
+          if (!isVisible) continue;
 
           await el.click();
           return true;
@@ -364,7 +382,9 @@ async function clickIfVisible(page, selectors = []) {
     // If normal selectors fail, try a more aggressive approach for small tweets
     try {
       const result = await page.evaluate((selArray) => {
-        const tweets = document.querySelectorAll('[role="article"], [data-testid="tweet"]');
+        const tweets = document.querySelectorAll(
+          '[role="article"], [data-testid="tweet"]',
+        );
         if (tweets.length === 0) return false;
 
         const mainTweet = tweets[0];
@@ -420,7 +440,9 @@ async function clickIfVisibleGlobal(page, selectors = []) {
 async function analyzeTweetSize(page) {
   try {
     const analysis = await page.evaluate(() => {
-      const tweets = document.querySelectorAll('[role="article"], [data-testid="tweet"]');
+      const tweets = document.querySelectorAll(
+        '[role="article"], [data-testid="tweet"]',
+      );
       if (tweets.length === 0) return null;
 
       const mainTweet = tweets[0];
@@ -430,9 +452,10 @@ async function analyzeTweetSize(page) {
       // Count various elements that affect size
       const textContent = mainTweet.querySelector('[data-testid="tweetText"]');
       const images = mainTweet.querySelectorAll('img[src*="pbs.twimg.com"]');
-      const videos = mainTweet.querySelectorAll('video');
+      const videos = mainTweet.querySelectorAll("video");
       const quotes = mainTweet.querySelectorAll('[role="article"]'); // Nested quotes
-      const actions = mainTweet.querySelector('[data-testid="like"]')?.parentElement?.parentElement;
+      const actions = mainTweet.querySelector('[data-testid="like"]')
+        ?.parentElement?.parentElement;
 
       return {
         height: height,
@@ -443,7 +466,7 @@ async function analyzeTweetSize(page) {
         hasQuote: quotes.length > 0,
         actionsVisible: actions ? true : false,
         viewportHeight: window.innerHeight,
-        viewportWidth: window.innerWidth
+        viewportWidth: window.innerWidth,
       };
     });
 
@@ -670,11 +693,13 @@ async function processProfile(
         for (let i = 0; i < pages.length; i++) {
           try {
             const url = pages[i].url();
-            if (url.includes('x.com') || url.includes('twitter.com')) {
+            if (url.includes("x.com") || url.includes("twitter.com")) {
               xTab = pages[i];
-              console.log(`✅ Found X.com tab on attempt ${retries + 1}/${maxRetries}`);
+              console.log(
+                `✅ Found X.com tab on attempt ${retries + 1}/${maxRetries}`,
+              );
               break;
-            } else if (url === 'about:blank' || url.includes('chrome://')) {
+            } else if (url === "about:blank" || url.includes("chrome://")) {
               blankTabs.push(pages[i]);
             }
           } catch (e) {
@@ -697,7 +722,9 @@ async function processProfile(
         // X tab not found, wait and retry
         retries++;
         if (retries < maxRetries) {
-          console.log(`⏳ No X.com tab found yet, retrying in 1s... (${retries}/${maxRetries})`);
+          console.log(
+            `⏳ No X.com tab found yet, retrying in 1s... (${retries}/${maxRetries})`,
+          );
           await sleep(1000); // Wait 1 second before retry
         }
       } catch (error) {
@@ -752,13 +779,18 @@ async function processProfile(
       if (currentUrl === "about:blank" || currentUrl.includes("chrome://")) {
         console.log(`⚠️ We're on a blank tab! Will navigate to X.com...`);
         // Don't try to switch, just navigate current tab to X.com
-      } else if (currentUrl.includes("x.com") || currentUrl.includes("twitter.com")) {
+      } else if (
+        currentUrl.includes("x.com") ||
+        currentUrl.includes("twitter.com")
+      ) {
         console.log(`✅ Already on X.com tab, good to go!`);
       } else {
         console.log(`⚠️ Unknown tab type, will navigate to X.com`);
       }
     } catch (urlError) {
-      console.log(`⚠️ Could not get page URL: ${urlError.message}, page might be closed`);
+      console.log(
+        `⚠️ Could not get page URL: ${urlError.message}, page might be closed`,
+      );
       // Try to create a new page if current one is closed
       try {
         page = await browser.newPage();
@@ -812,13 +844,20 @@ async function processProfile(
     // Wait for common loading indicators to disappear
     try {
       // Wait for loading spinners to be gone (up to 10 seconds)
-      await page.waitForFunction(() => {
-        const spinners = document.querySelectorAll('[role="progressbar"], svg[aria-label="Loading"], [data-testid="loading"]');
-        return spinners.length === 0 || !spinners[0]?.isConnected;
-      }, { timeout: 10000 });
+      await page.waitForFunction(
+        () => {
+          const spinners = document.querySelectorAll(
+            '[role="progressbar"], svg[aria-label="Loading"], [data-testid="loading"]',
+          );
+          return spinners.length === 0 || !spinners[0]?.isConnected;
+        },
+        { timeout: 10000 },
+      );
       console.log(`✅ ${profileName} loading spinners gone`);
     } catch (e) {
-      console.log(`⚠️ ${profileName} no spinners detected or timeout - continuing`);
+      console.log(
+        `⚠️ ${profileName} no spinners detected or timeout - continuing`,
+      );
     }
 
     // Additional wait for page to stabilize
@@ -829,11 +868,15 @@ async function processProfile(
     for (let attempt = 1; attempt <= 3; attempt++) {
       loggedIn = await isLoggedIn(page);
       if (loggedIn) {
-        console.log(`✅ ${profileName} login check passed on attempt ${attempt}`);
+        console.log(
+          `✅ ${profileName} login check passed on attempt ${attempt}`,
+        );
         break;
       }
       if (attempt < 3) {
-        console.log(`⚠️ ${profileName} login check attempt ${attempt} failed, waiting...`);
+        console.log(
+          `⚠️ ${profileName} login check attempt ${attempt} failed, waiting...`,
+        );
         await sleepWithJitter(2000, accountIndex);
       }
     }
@@ -841,8 +884,12 @@ async function processProfile(
     if (!loggedIn) {
       const errorMsg = `${profileName} is NOT logged in.`;
       console.log(`⚠️ ${errorMsg}`);
-      console.log(`   The page may still be loading or the account is not authenticated.`);
-      console.log(`   Try running the account manually once to ensure it's logged in.`);
+      console.log(
+        `   The page may still be loading or the account is not authenticated.`,
+      );
+      console.log(
+        `   Try running the account manually once to ensure it's logged in.`,
+      );
       return { name: profileName, success: false, reason: "Not logged in" };
     }
 
@@ -882,9 +929,14 @@ async function processProfile(
       } else if (tweetAnalysis.height < 350) {
         // Medium-small tweet
         scrollAmount = 180;
-      } else if (tweetAnalysis.height < 500 && tweetAnalysis.imageCount === 0 && !tweetAnalysis.hasVideo) {
+      } else if (
+        tweetAnalysis.height < 500 &&
+        tweetAnalysis.imageCount === 0 &&
+        !tweetAnalysis.hasVideo
+      ) {
         // Medium text tweet
-        scrollAmount = 250;
+        // (was 250 — overscrolled past the like/bookmark action bar)
+        scrollAmount = 180;
       } else if (tweetAnalysis.imageCount > 0 || tweetAnalysis.hasVideo) {
         // Tweet with media
         scrollAmount = 400;
@@ -910,18 +962,21 @@ async function processProfile(
     for (let attempt = 1; attempt <= 4; attempt++) {
       console.log(`🔍 Attempt ${attempt}/4 to detect tweet action buttons...`);
       try {
-        await page.waitForSelector('[data-testid="retweet"]', { timeout: 3500 });
+        await page.waitForSelector('[data-testid="retweet"]', {
+          timeout: 3500,
+        });
         actionsVisible = true;
-        console.log(`✅ Tweet actions detected successfully on attempt ${attempt}!`);
+        console.log(
+          `✅ Tweet actions detected successfully on attempt ${attempt}!`,
+        );
         break;
       } catch (e) {
         console.log(`⚠️ Attempt ${attempt} failed - buttons not visible yet`);
 
         if (attempt < 4) {
           // Smart adjustment based on attempt number
-          const adjustment = attempt === 1 ? 30 :
-                            attempt === 2 ? 60 :
-                            attempt === 3 ? -40 : 20;
+          const adjustment =
+            attempt === 1 ? 30 : attempt === 2 ? 60 : attempt === 3 ? -40 : 20;
           console.log(`🔄 Adjusting scroll by ${adjustment}px and retrying...`);
           await page.evaluate((amt) => window.scrollBy(0, amt), adjustment);
           await sleepWithJitter(700, accountIndex);
@@ -930,21 +985,52 @@ async function processProfile(
     }
 
     if (!actionsVisible) {
-      console.log(`⚠️ Tweet actions still not visible after 4 attempts, trying final recovery...`);
+      console.log(
+        `⚠️ Tweet actions still not visible after 4 attempts, trying final recovery...`,
+      );
       // Final recovery attempt: scroll back and try again
       await page.evaluate(() => window.scrollBy(0, -80));
       await sleepWithJitter(600, accountIndex);
 
       // One last check
       try {
-        await page.waitForSelector('[data-testid="retweet"]', { timeout: 2000 });
+        await page.waitForSelector('[data-testid="retweet"]', {
+          timeout: 2000,
+        });
         console.log(`✅ Actions detected on final recovery attempt!`);
       } catch (e) {
-        console.log(`⚠️ Actions still not detected, will proceed with caution...`);
+        console.log(
+          `⚠️ Actions still not detected, will proceed with caution...`,
+        );
       }
     }
 
     await sleepWithJitter(500, accountIndex);
+
+    // Center the tweet's action bar (like/bookmark row) in the viewport.
+    // Fixes medium tweets where the initial scroll pushes the bar off-screen.
+    try {
+      await page.evaluate(() => {
+        const tweet = document.querySelector(
+          '[role="article"], [data-testid="tweet"]',
+        );
+        if (!tweet) return;
+        const likeBtn = tweet.querySelector(
+          '[data-testid="like"], [data-testid="unlike"]',
+        );
+        if (!likeBtn) return;
+        const rect = likeBtn.getBoundingClientRect();
+        const vh = window.innerHeight;
+        // Only nudge if the bar is off-screen or too close to an edge
+        if (rect.top < 0 || rect.bottom > vh) {
+          const target = vh / 2 - rect.height / 2; // vertical center
+          window.scrollBy(0, rect.top - target);
+        }
+      });
+      await sleepWithJitter(500, accountIndex);
+    } catch (e) {
+      // Centering is best-effort; clickIfVisible will recover if it fails
+    }
 
     // ❤️ Like
     if (DO_LIKE) {
@@ -966,10 +1052,12 @@ async function processProfile(
 
           // If not successful, try adjusting scroll position
           if (attempt < 4) {
-            const scrollAdjustment = attempt === 1 ? 0 :
-                                     attempt === 2 ? 50 :
-                                     attempt === 3 ? -30 : 20;
-            await page.evaluate((amt) => window.scrollBy(0, amt), scrollAdjustment);
+            const scrollAdjustment =
+              attempt === 1 ? 0 : attempt === 2 ? 50 : attempt === 3 ? -30 : 20;
+            await page.evaluate(
+              (amt) => window.scrollBy(0, amt),
+              scrollAdjustment,
+            );
             await sleepWithJitter(600, accountIndex);
           }
         }
@@ -1231,11 +1319,13 @@ async function manualLogin(profileDir, profileName) {
         for (let i = 0; i < pages.length; i++) {
           try {
             const url = pages[i].url();
-            if (url.includes('x.com') || url.includes('twitter.com')) {
+            if (url.includes("x.com") || url.includes("twitter.com")) {
               xTab = pages[i];
-              console.log(`✅ Found X.com tab on attempt ${retries + 1}/${maxRetries}`);
+              console.log(
+                `✅ Found X.com tab on attempt ${retries + 1}/${maxRetries}`,
+              );
               break;
-            } else if (url === 'about:blank' || url.includes('chrome://')) {
+            } else if (url === "about:blank" || url.includes("chrome://")) {
               blankTabs.push(pages[i]);
             }
           } catch (e) {
@@ -1258,7 +1348,9 @@ async function manualLogin(profileDir, profileName) {
         // X tab not found, wait and retry
         retries++;
         if (retries < maxRetries) {
-          console.log(`⏳ No X.com tab found yet, retrying in 1s... (${retries}/${maxRetries})`);
+          console.log(
+            `⏳ No X.com tab found yet, retrying in 1s... (${retries}/${maxRetries})`,
+          );
           await sleep(1000); // Wait 1 second before retry
         }
       } catch (error) {
@@ -1313,13 +1405,18 @@ async function manualLogin(profileDir, profileName) {
       if (currentUrl === "about:blank" || currentUrl.includes("chrome://")) {
         console.log(`⚠️ We're on a blank tab! Will navigate to X.com...`);
         // Don't try to switch, just navigate current tab to X.com
-      } else if (currentUrl.includes("x.com") || currentUrl.includes("twitter.com")) {
+      } else if (
+        currentUrl.includes("x.com") ||
+        currentUrl.includes("twitter.com")
+      ) {
         console.log(`✅ Already on X.com tab, good to go!`);
       } else {
         console.log(`⚠️ Unknown tab type, will navigate to X.com`);
       }
     } catch (urlError) {
-      console.log(`⚠️ Could not get page URL: ${urlError.message}, page might be closed`);
+      console.log(
+        `⚠️ Could not get page URL: ${urlError.message}, page might be closed`,
+      );
       // Try to create a new page if current one is closed
       try {
         page = await browser.newPage();
@@ -1381,7 +1478,9 @@ async function manualLogin(profileDir, profileName) {
       const dir = path.join(BASE_USER_DATA_DIR, `Account_${name}`);
 
       if (fs.existsSync(dir)) {
-        console.log(`✅ ${name} folder already exists — skipping registration.`);
+        console.log(
+          `✅ ${name} folder already exists — skipping registration.`,
+        );
         results.push({ name, success: true, mode: "register", skipped: true });
         continue;
       }

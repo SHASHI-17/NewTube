@@ -1,0 +1,85 @@
+{
+  "tasks": [
+    {
+      "id": "hit 1",
+      "account": "ysllexy",
+      "end_url": "https://x.com/hit_tl1/status/2130644298580611571",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "hit 1",
+      "account": "ysllexy",
+      "end_url": "https://x.com/zomergurl/status/2128785463230230739",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "we like",
+      "account": "ysllexy",
+      "end_url": "https://x.com/mukulbadhwana/status/2129916355977609504",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "we like",
+      "account": "ysllexy",
+      "end_url": "https://x.com/mukulbadhwana/status/2129916355977609504",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "echo like",
+      "account": "black",
+      "end_url": "https://x.com/SorooshMoradi3/status/2130675308340887570",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "echo like",
+      "account": "ysllexy",
+      "end_url": "https://x.com/SorooshMoradi3/status/2130675308340887570",
+      "actions": [
+        "like"
+      ],
+      "selected": true
+    },
+    {
+      "id": "premium",
+      "account": "black",
+      "end_url": "https://x.com/muskan_1r/status/2130652441385525757",
+      "actions": [
+        "like"
+      ],
+      "selected": true
+    },
+    {
+      "id": "premium",
+      "account": "hibye",
+      "end_url": "https://x.com/Hazelirmn/status/2130603158930149666",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "marvel rt",
+      "account": "black",
+      "end_url": "https://x.com/Rohitfibng/status/2130301176348635282",
+      "actions": [
+        "repost"
+      ],
+      "selected": false
+    }
+  ]
+}

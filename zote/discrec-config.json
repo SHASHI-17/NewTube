@@ -1,0 +1,76 @@
+{
+  "tasks": [
+    {
+      "id": "hit 1",
+      "account": "ysllexy",
+      "end_url": "https://x.com/hit_tl1/status/2123395822343843993",
+      "actions": [
+        "like"
+      ],
+      "selected": true
+    },
+    {
+      "id": "Hit 1",
+      "account": "meera",
+      "end_url": "https://x.com/hit_tl1/status/2123326103821721810",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "we like",
+      "account": "meera",
+      "end_url": "https://x.com/mukulbadhwana/status/2123359108120334412",
+      "actions": [
+        "like"
+      ],
+      "selected": true
+    },
+    {
+      "id": "echo like",
+      "account": "ysllexy",
+      "end_url": "https://x.com/Payalc8i/status/2122324793659888085",
+      "actions": [
+        "like"
+      ],
+      "selected": true
+    },
+    {
+      "id": "echo like",
+      "account": "ysllexy",
+      "end_url": "https://x.com/Payalc8i/status/2122324793659888085",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "premium",
+      "account": "black",
+      "end_url": "https://x.com/muskan_1r/status/2122318108623093812",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "premium",
+      "account": "ysllexy",
+      "end_url": "https://x.com/muskan_1r/status/2122318108623093812",
+      "actions": [
+        "like"
+      ],
+      "selected": false
+    },
+    {
+      "id": "Echo rt",
+      "account": "black",
+      "end_url": "https://x.com/Roshniujd/status/2123417707668537699",
+      "actions": [
+        "repost"
+      ],
+      "selected": true
+    }
+  ]
+}
